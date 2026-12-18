@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en-NG">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Newsoft Learn</title>
+<meta name="description" content="Newsoft Learn: accessible course reading, listening and private questions to lecturers.">
+<meta name="theme-color" content="#00634f">
+<link rel="icon" href="/static/mark.svg"><link rel="manifest" href="/static/manifest.webmanifest">
+<link rel="stylesheet" href="/static/style.css">
+<script src="/static/basic.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to main content</a>
+<div id="session" hidden>{% csrf_token %}</div>
+<header id="head"></header>
+<main id="main" tabindex="-1">
+<h1>Newsoft Learn</h1><p>Opening your learning space…</p>
+<a href="/text/">Use the text-only library</a>
+</main>
+<footer id="foot"></footer>
+<div role="status" id="status" aria-atomic="true"></div>
+<div role="alert" id="error" aria-atomic="true"></div>
+<dialog id="dialog" aria-labelledby="modalTitle"></dialog>
+<script src="/static/icons.js"></script>
+<script src="/static/app.js"></script>
+</body></html>

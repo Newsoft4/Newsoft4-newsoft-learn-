@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% block title %}{% if thread %}Conversation{% else %}Messages{% endif %}{% endblock %}
+{% block mode %}plain card{% endblock %}
+{% block body %}
+{% if thread %}
+<a href="/text/messages/">Back to messages</a>
+<h1>{{ thread.material.title }}</h1><p>About the section “{{ thread.topic }}”. <a href="/text/{{ thread.material_id }}/#section{{ thread.section|add:1 }}">Open the reading</a></p>
+{% if error %}<p class="warning" role="alert">{{ error }}</p>{% endif %}
+<ol class="plainlog">{% for m, mine in messages %}<li><strong>{% if mine %}You{% else %}{{ m.author.label }}{% endif %}</strong>, {{ m.sent|date:"j F Y, g:i a" }}{{ m.text|linebreaks }}</li>{% endfor %}</ol>
+<form method="post">{% csrf_token %}<label for="message">Your reply</label><textarea id="message" name="message" rows="4" maxlength="3000" required>{{ draft }}</textarea>
+<p><button class="primary">Send reply</button></p></form>
+<p><a href="/text/messages/{{ thread.pk }}/">Check for new replies</a></p>
+{% else %}
+<h1>Messages</h1>
+<p>{% if teacher %}Questions from your students.{% else %}To ask a question, open a reading and use the form at the end.{% endif %}</p>
+<ul>{% for t in threads %}<li><a href="/text/messages/{{ t.id }}/">{{ t.person }}: {{ t.topic }}</a>{% if t.unread %} <strong>(new)</strong>{% endif %}<br>{{ t.last }}</li>{% empty %}<li>You have no messages yet.</li>{% endfor %}</ul>
+{% endif %}
+<p><a href="/text/">Text-only library</a></p>
+<form method="post" action="/logout/">{% csrf_token %}<button>Sign out</button></form>{% endblock %}

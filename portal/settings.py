@@ -1,0 +1,158 @@
+import os
+import tempfile
+from datetime import timedelta
+from pathlib import Path
+
+import dj_database_url
+from django.core.exceptions import ImproperlyConfigured
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+LIVE = os.getenv("APP_ENV") == "production" or os.getenv("REPLIT_DEPLOYMENT") == "1"
+DEBUG = not LIVE and os.getenv("DEBUG") == "1"
+# Demonstration mode: fictional sample classes only, one private sandbox per
+# visitor, no passwords and no administration. Never combine with real records.
+DEMO = os.getenv("DEMO_MODE") == "1"
+SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "")
+URL = os.getenv("DATABASE_URL", "")
+if LIVE and len(SECRET_KEY) < 50:
+    raise ImproperlyConfigured(
+        "Set a random DJANGO_SECRET_KEY (50+ characters) before publishing."
+    )
+if LIVE and not DEMO and not URL.startswith(("postgres://", "postgresql://")):
+    raise ImproperlyConfigured(
+        "Provision PostgreSQL before publishing a service that holds real records."
+    )
+if not SECRET_KEY:
+    SECRET_KEY = "django-insecure-local-only-not-for-publishing"
+DATABASES = {
+    "default": (
+        dj_database_url.parse(URL, conn_max_age=30, conn_health_checks=True)
+        if URL
+        else {
+            "ENGINE": "django.db.backends.sqlite3",
+            "NAME": BASE_DIR / ("demo.sqlite3" if DEMO else "local.sqlite3"),
+            "OPTIONS": {
+                "timeout": 20,
+                "transaction_mode": "IMMEDIATE",
+                "init_command": "PRAGMA journal_mode=WAL;",
+            },
+        }
+    )
+}
+ALLOWED_HOSTS = ["learn.newsoftplc.com"] + [
+    h.strip()
+    for h in (os.getenv("APP_HOSTS", "") + "," + os.getenv("REPLIT_DOMAINS", "")).split(
+        ","
+    )
+    if h.strip() and "*" not in h
+]
+if DEMO:
+    ALLOWED_HOSTS += [".replit.app", ".replit.dev"]
+if not LIVE:
+    ALLOWED_HOSTS += ["127.0.0.1", "localhost", "testserver"] + (
+        [os.environ["REPLIT_DEV_DOMAIN"]] if os.getenv("REPLIT_DEV_DOMAIN") else []
+    )
+if LIVE or os.getenv("REPLIT_DEV_DOMAIN"):
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+SECURE_SSL_REDIRECT = LIVE
+# The hosting health check calls these two paths without HTTPS headers.
+SECURE_REDIRECT_EXEMPT = [r"^health/$", r"^$"]
+SECURE_HSTS_SECONDS = 2592000 if LIVE else 0
+SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = LIVE
+SESSION_COOKIE_HTTPONLY = CSRF_COOKIE_HTTPONLY = True
+SESSION_COOKIE_AGE = 60 * 60 * 12
+SESSION_EXPIRE_AT_BROWSER_CLOSE = True
+SECURE_REFERRER_POLICY = "same-origin"
+DATA_UPLOAD_MAX_MEMORY_SIZE = 1500000
+FILE_UPLOAD_MAX_MEMORY_SIZE = 0
+DATA_UPLOAD_MAX_NUMBER_FILES = 1
+INSTALLED_APPS = [
+    "django.contrib." + s
+    for s in ("admin", "auth", "contenttypes", "sessions", "messages", "staticfiles")
+] + ["axes", "classroom"]
+MIDDLEWARE = [
+    "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
+    "portal.middleware.Headers",
+    "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.middleware.common.CommonMiddleware",
+    "django.middleware.csrf.CsrfViewMiddleware",
+    "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "portal.middleware.FirstPassword",
+    "django.contrib.messages.middleware.MessageMiddleware",
+    "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "axes.middleware.AxesMiddleware",
+]
+AUTH_USER_MODEL = "classroom.Person"
+AUTHENTICATION_BACKENDS = [
+    "axes.backends.AxesStandaloneBackend",
+    "django.contrib.auth.backends.ModelBackend",
+]
+AXES_LOCKOUT_PARAMETERS = ["username"]
+AXES_COOLOFF_TIME = timedelta(minutes=15)
+AXES_FAILURE_LIMIT = 7
+AXES_RESET_ON_SUCCESS = True
+AXES_ENABLE_ACCESS_FAILURE_LOG = False
+AXES_LOCKOUT_TEMPLATE = "locked.html"
+PASSWORD_HASHERS = [
+    "django.contrib.auth.hashers.Argon2PasswordHasher",
+    "django.contrib.auth.hashers.PBKDF2PasswordHasher",
+]
+AUTH_PASSWORD_VALIDATORS = [
+    {"NAME": "django.contrib.auth.password_validation." + s}
+    for s in (
+        "UserAttributeSimilarityValidator",
+        "CommonPasswordValidator",
+        "NumericPasswordValidator",
+    )
+] + [
+    {
+        "NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",
+        "OPTIONS": {"min_length": 12},
+    }
+]
+ROOT_URLCONF = "portal.urls"
+TEMPLATES = [
+    {
+        "BACKEND": "django.template.backends.django.DjangoTemplates",
+        "DIRS": [BASE_DIR / "templates"],
+        "APP_DIRS": True,
+        "OPTIONS": {
+            "context_processors": [
+                "django.template.context_processors.request",
+                "django.contrib.auth.context_processors.auth",
+                "django.contrib.messages.context_processors.messages",
+                "portal.middleware.site",
+            ]
+        },
+    }
+]
+WSGI_APPLICATION = "portal.wsgi.application"
+LOGIN_URL = "/login/"
+LOGIN_REDIRECT_URL = "/"
+LOGOUT_REDIRECT_URL = "/login/"
+TIME_ZONE = "Africa/Lagos"
+LANGUAGE_CODE = "en-gb"
+USE_I18N = USE_TZ = True
+STATIC_URL = "/static/"
+STATIC_ROOT = BASE_DIR / "public"
+STATICFILES_DIRS = [BASE_DIR / "static"]
+WHITENOISE_USE_FINDERS = not LIVE
+DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+CSRF_FAILURE_VIEW = "classroom.views.csrf_failure"
+# Per-process counters are enough for one pilot VM. Use a shared cache such as
+# Redis before running more than one server.
+CACHES = {
+    "default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"},
+    "audio": {
+        "BACKEND": "django.core.cache.backends.filebased.FileBasedCache",
+        "LOCATION": os.path.join(tempfile.gettempdir(), "newsoft-learn-audio"),
+        "TIMEOUT": 60 * 60 * 24 * 7,
+        "OPTIONS": {"MAX_ENTRIES": 3000},
+    },
+}
+CONTACT = {
+    "email": os.getenv("SUPPORT_EMAIL", "info@newsoftplc.com"),
+    "phone": os.getenv("SUPPORT_PHONE", "+234 806 806 5696"),
+    "site": "www.newsoftplc.com",
+}

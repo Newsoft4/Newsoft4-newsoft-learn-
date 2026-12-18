@@ -1,0 +1,32 @@
+# Pilot release verification
+
+18 December 2026 · Newsoft Learn 1.0
+
+## Executed locally
+
+- All 12 Django tests in `classroom/tests.py` passed with SQLite and a temporary PostgreSQL instance. Coverage includes authentication, CSRF, institution boundaries, course membership, withdrawal and restoration, changes to access codes, bookmarks, unauthorised messages, read receipts, publication, uploads, restricted speech and administrator account provisioning.
+- A temporary PostgreSQL instance was migrated from empty. Bootstrapping was followed by a launch of `start.sh` in production mode. Gunicorn served `/health/` and `/login/` successfully using the proposed hostname and simulated HTTPS proxy headers. Replit infrastructure and public certificates were outside this test.
+- Two independent Chromium contexts signed in as a fictional student and lecturer. Tested keyboard access, reading navigation, a private question and reply, sign-out and sign-in, bookmark persistence, plain-text download, importing a text PDF, rejection of a blank PDF with an OCR prompt, publishing and checking the text-only library. The expected blank-PDF response was HTTP 400.
+- Chrome’s test environment did not offer usable native speech. Authenticated fallback MP3 playback advanced, paused, resumed, changed speed and stopped. The standalone sample played its embedded audio and advanced into the following section. This verifies playback controls and audio availability. Accent, scientific terms and the clarity of each passage were not evaluated by a listener.
+- The standalone demo exchanged messages between simulated student and lecturer views. High-contrast, enlarged and spaced layout checks included viewport widths 320, 375, 430, 700, 990 and 1150 pixels. No horizontal overflow was reported for the tested home, reading, library, inbox and conversation states in the final run.
+- axe-core 4.14.1 run with WCAG A and AA tags for 2.0, 2.1 and 2.2 reported no violations on the sampled sign-in, home, reading, question dialog, conversation, lecturer, messages, library, publishing, text-only, mobile, preferences and high-contrast states. This was an automated scan of sampled states only.
+
+## Checks for the pilot team
+
+1. Confirm production secrets, database isolation, migration, backups, exact hostnames, reverse proxy and DNS, and review the three advisory warnings documented in the README. Check HTTPS with a clean browser and verify unrelated Newsoft services remain unchanged.
+2. With two students in one course and an account at another institution, try reading a shared lesson and replying privately. Confirm the second student cannot open the conversation. Remove a student and check the old join code and material URL again.
+3. Invite blind participants to use NVDA or JAWS, VoiceOver, TalkBack and their own Braille devices. Record how easily they find course content, manage audio, send messages, hear errors and recover from connection loss.
+4. Review the content of representative courses including complex maths, diagrams, tables, scanned PDFs and Nigerian names. Provide corrected descriptions and alternative accessible formats.
+5. Check security controls, privacy handling, mobile data use, peak load and recovery before general release. Record defects, owners and retest outcomes.
+
+Live deployment, real-user screen-reader testing, penetration testing, formal conformance evaluation and production capacity testing are outstanding.
+
+
+## Release 1.1 checks (18 December 2026)
+
+- 33 Django tests pass on SQLite: the 12 pilot tests, the same 12 re-run with the new limits active, and 9 new tests covering forced password change, operator-issued accounts, revision, lecturer totals, export, hourly limits, text-only messages, audit content and private demonstration classes.
+- `bash start.sh demo` was launched in production mode locally. `/health/` and `/` returned 200, other paths redirected to HTTPS, and the sign-in page offered both demonstration roles under a `replit.app` host name.
+- A Chrome walkthrough at 1150 and 375 pixels covered sign-in, home, library, reader, question draft recovery, dark theme, records download, text-only reading and messages, privacy notice, lecturer messages, reply, editing and structure check. axe-core with WCAG 2.0, 2.1 and 2.2 A and AA tags reported no violations and no horizontal overflow in the sampled states.
+- The standalone demo was rebuilt and its role switch, needs-reply filter and editing were exercised.
+
+Not yet verified: the live Replit deployment, PostgreSQL with release 1.1, screen-reader testing with students, penetration testing and load testing. Hourly limits are counted per server process.

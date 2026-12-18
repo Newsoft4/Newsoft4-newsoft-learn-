@@ -1,0 +1,7 @@
+*.sqlite3*
+.env*
+*.py[cod]
+.venv/
+__pycache__/
+public/
+*.log

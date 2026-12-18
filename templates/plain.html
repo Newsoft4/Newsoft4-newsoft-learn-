@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% block title %}{{ book.title|default:"Text-only library" }}{% endblock %}
+{% block mode %}plain card{% endblock %}
+{% block body %}
+{% if book %}
+<a href="/text/">Back to text-only library</a>
+<h1>{{ book.title }}</h1><p>{{ book.course }}</p>
+{% if error %}<p class="warning" role="alert">{{ error }}</p>{% endif %}
+<nav aria-label="Contents"><ol>{% for s in book.sections %}<li><a href="#section{{ forloop.counter }}">{{ s.heading }}</a></li>{% endfor %}{% if can_ask %}<li><a href="#ask">Ask your lecturer a question</a></li>{% endif %}</ol></nav>
+{% for s in book.sections %}<h2 id="section{{ forloop.counter }}">{{ s.heading }}</h2>{{ s.text|linebreaks }}{% endfor %}
+{% if can_ask %}
+<h2 id="ask">Ask your lecturer a question</h2>
+<p>Your question goes privately to {{ book.course.lecturer.label }}.</p>
+<form method="post">{% csrf_token %}
+<label for="section">Section your question is about</label>
+<select id="section" name="section">{% for s in book.sections %}<option value="{{ forloop.counter }}">{{ forloop.counter }}. {{ s.heading }}</option>{% endfor %}</select>
+<label for="message">Your question</label><textarea id="message" name="message" rows="4" maxlength="3000" required>{{ draft }}</textarea>
+<p><button class="primary">Send question</button></p></form>
+{% endif %}
+{% else %}
+<h1>Text-only library</h1><ul>{% for b in books %}<li><a href="/text/{{ b.pk }}/">{{ b.course.code }} · {{ b.title }}</a></li>{% empty %}<li>No materials yet. Join a course in the full app.</li>{% endfor %}</ul>
+{% endif %}
+<p><a href="/text/messages/">Messages</a></p>
+<p><a href="/">Open the full app for audio and bookmarks</a></p>
+<form method="post" action="/logout/">{% csrf_token %}<button>Sign out</button></form>{% endblock %}

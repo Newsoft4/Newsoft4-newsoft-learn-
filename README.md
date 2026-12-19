@@ -12,6 +12,10 @@ A web application for a supervised university and college pilot in Nigeria. It s
 
 See `CHANGELOG.md` and `VERIFICATION.md`. The OpenAPI file is `docs/Newsoft_Learn_API.json`.
 
+## Host at www.learn.newsoftplc.net
+
+Outside Replit the service is locked to `https://www.learn.newsoftplc.net`. Follow `DEPLOY.md` for cPanel or a VPS. One command, `bash deploy/setup.sh`, prepares the server.
+
 ## Publish the demonstration on Replit
 
 1. In Replit choose Import code, then GitHub, and select this repository. Keep the supplied `.replit` file.

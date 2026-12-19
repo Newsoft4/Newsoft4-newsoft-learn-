@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.0 · 19 December 2026
+
+- The published service answers at `https://www.learn.newsoftplc.net` only. Other host names are refused and the bare name redirects.
+- API responses carry `Cross-Origin-Resource-Policy: same-origin`. The API description is served at `/api/openapi.json`.
+- Private-server hosting: `.env` settings file, `deploy/setup.sh`, `passenger_wsgi.py` for cPanel, systemd and nginx examples, `DEPLOY.md`.
+
 ## 1.1.0 · 18 December 2026
 
 ### Added

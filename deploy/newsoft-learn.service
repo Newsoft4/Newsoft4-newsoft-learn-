@@ -1,0 +1,17 @@
+# /etc/systemd/system/newsoft-learn.service  (VPS with nginx in front)
+[Unit]
+Description=Newsoft Learn
+After=network.target
+
+[Service]
+User=learn
+WorkingDirectory=/srv/newsoft-learn
+Environment=BIND=127.0.0.1
+Environment=PORT=8000
+ExecStart=/usr/bin/bash -c 'source .venv/bin/activate && set -a && . ./.env && set +a && exec bash start.sh'
+Restart=on-failure
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

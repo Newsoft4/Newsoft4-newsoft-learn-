@@ -583,6 +583,16 @@ def health(request):
     return HttpResponse("OK", content_type="text/plain")
 
 
+def openapi(request):
+    """The API description, with this deployment's own address as the server."""
+    spec = json.loads(
+        (settings.BASE_DIR / "docs" / "Newsoft_Learn_API.json").read_text("utf-8")
+    )
+    if settings.SITE_HOST and settings.LIVE:
+        spec["servers"] = [{"url": "https://" + settings.SITE_HOST}]
+    return JsonResponse(spec)
+
+
 def privacy(request):
     return render(request, "privacy.html")
 

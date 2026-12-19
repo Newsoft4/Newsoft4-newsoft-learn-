@@ -515,3 +515,26 @@ class ReleaseTests(LearnTests):
                 Institution.objects.filter(name__contains="demo").count(), 1
             )
             self.assertEqual(a.get("/api/state/").status_code, 401)
+
+    def test_one_published_address(self):
+        host = "www.learn.newsoftplc.net"
+        with self.settings(
+            SITE_HOST=host,
+            SITE_ALIAS=host[4:],
+            ALLOWED_HOSTS=[host, host[4:]],
+            LIVE=True,
+        ):
+            ok = self.client.get("/privacy/", HTTP_HOST=host)
+            self.assertEqual(ok.status_code, 200)
+            self.assertEqual(ok["Cross-Origin-Resource-Policy"], "same-origin")
+            self.assertNotIn("Access-Control-Allow-Origin", ok)
+            moved = self.client.get("/text/?a=1", HTTP_HOST=host[4:])
+            self.assertEqual(moved.status_code, 301)
+            self.assertEqual(moved["Location"], f"https://{host}/text/?a=1")
+            for other in ("learn.newsoftplc.com", "example.replit.app", "10.0.0.7"):
+                self.assertEqual(
+                    self.client.get("/health/", HTTP_HOST=other).status_code, 400
+                )
+            spec = self.client.get("/api/openapi.json", HTTP_HOST=host).json()
+            self.assertEqual(spec["servers"], [{"url": "https://" + host}])
+            self.assertIn("/api/state/", spec["paths"])

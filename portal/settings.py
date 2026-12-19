@@ -7,6 +7,13 @@ import dj_database_url
 from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+# On a private server the settings live in a .env file beside manage.py.
+if (BASE_DIR / ".env").is_file():
+    for line in (BASE_DIR / ".env").read_text(encoding="utf-8").splitlines():
+        key, sep, value = line.strip().partition("=")
+        if sep and key and not key.startswith("#"):
+            os.environ.setdefault(key.strip(), value.strip().strip("'\""))
+ON_REPLIT = bool(os.getenv("REPLIT_DEPLOYMENT") or os.getenv("REPLIT_DEV_DOMAIN"))
 LIVE = os.getenv("APP_ENV") == "production" or os.getenv("REPLIT_DEPLOYMENT") == "1"
 DEBUG = not LIVE and os.getenv("DEBUG") == "1"
 # Demonstration mode: fictional sample classes only, one private sandbox per
@@ -39,15 +46,24 @@ DATABASES = {
         }
     )
 }
-ALLOWED_HOSTS = ["learn.newsoftplc.com"] + [
-    h.strip()
-    for h in (os.getenv("APP_HOSTS", "") + "," + os.getenv("REPLIT_DOMAINS", "")).split(
-        ","
-    )
-    if h.strip() and "*" not in h
-]
-if DEMO:
-    ALLOWED_HOSTS += [".replit.app", ".replit.dev"]
+# Outside Replit the published service answers at one address only. Any other
+# host name is refused, and the bare name only redirects to the full address.
+SITE_HOST = os.getenv("SITE_HOST", "" if ON_REPLIT else "www.learn.newsoftplc.net")
+SITE_ALIAS = SITE_HOST[4:] if SITE_HOST.startswith("www.") else ""
+if LIVE and SITE_HOST:
+    ALLOWED_HOSTS = [SITE_HOST] + ([SITE_ALIAS] if SITE_ALIAS else [])
+    CSRF_TRUSTED_ORIGINS = ["https://" + SITE_HOST]
+else:
+    SITE_HOST = SITE_ALIAS = ""
+    ALLOWED_HOSTS = [
+        h.strip()
+        for h in (
+            os.getenv("APP_HOSTS", "") + "," + os.getenv("REPLIT_DOMAINS", "")
+        ).split(",")
+        if h.strip() and "*" not in h
+    ]
+    if DEMO:
+        ALLOWED_HOSTS += [".replit.app", ".replit.dev"]
 if not LIVE:
     ALLOWED_HOSTS += ["127.0.0.1", "localhost", "testserver"] + (
         [os.environ["REPLIT_DEV_DOMAIN"]] if os.getenv("REPLIT_DEV_DOMAIN") else []
@@ -71,6 +87,7 @@ INSTALLED_APPS = [
     for s in ("admin", "auth", "contenttypes", "sessions", "messages", "staticfiles")
 ] + ["axes", "classroom"]
 MIDDLEWARE = [
+    "portal.middleware.OneAddress",
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "portal.middleware.Headers",

@@ -13,6 +13,7 @@ urlpatterns = [
     path("privacy/", views.privacy),
     path("speech/<int:pk>/<int:section>/<int:part>/", views.speech),
     path("health/", views.health),
+    path("api/openapi.json", views.openapi),
     path("api/<slug:action>/", views.api),
     path("api/<slug:action>/<int:pk>/", views.api),
     path("text/", views.plain),

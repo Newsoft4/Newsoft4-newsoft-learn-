@@ -2,13 +2,13 @@
  "openapi": "3.1.0",
  "info": {
   "title": "Newsoft Learn API",
-  "version": "1.1.0",
-  "description": "University and college pilot. Run the Django server before calling the API. Same-origin session authentication with cookie-based CSRF protection. No static API key is issued. Example records are fictional. Use the exact paths including final slashes. All section and audio part indexes start at zero."
+  "version": "1.2.0",
+  "description": "University and college pilot. Hosted only at https://www.learn.newsoftplc.net. Requests under any other host name are refused, and no cross-origin access is offered. Same-origin session authentication with cookie-based CSRF protection. No static API key is issued. Example records are fictional. Use the exact paths including final slashes. All section and audio part indexes start at zero."
  },
  "servers": [
   {
-   "url": "http://127.0.0.1:8000",
-   "description": "Local development only. Replace with the verified HTTPS origin after deployment."
+   "url": "https://www.learn.newsoftplc.net",
+   "description": "Newsoft Learn. The API is served at this address only and accepts same-origin requests."
   }
  ],
  "components": {

@@ -30,3 +30,11 @@ Live deployment, real-user screen-reader testing, penetration testing, formal co
 - The standalone demo was rebuilt and its role switch, needs-reply filter and editing were exercised.
 
 Not yet verified: the live Replit deployment, PostgreSQL with release 1.1, screen-reader testing with students, penetration testing and load testing. Hourly limits are counted per server process.
+
+## Release 1.2 checks (19 December 2026)
+
+- 34 Django tests pass, including the single-address rule.
+- `deploy/setup.sh` and the production server were run locally from a clean copy. `www.learn.newsoftplc.net` returned 200, `learn.newsoftplc.net` redirected to it, and `learn.newsoftplc.com`, a `replit.app` name and an unknown name each returned 400. `/api/state/` without a session returned 401.
+- The Passenger entry point returned 200 for an HTTPS request and redirected a plain HTTP request.
+
+Not verified: the real server, DNS and certificate for `www.learn.newsoftplc.net`, and the cPanel or nginx steps on that server.

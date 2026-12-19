@@ -70,7 +70,7 @@ elif URL.startswith("sqlite:///"):
     )
 # Outside Replit the published service answers at one address only. Any other
 # host name is refused, and the bare name only redirects to the full address.
-SITE_HOST = os.getenv("SITE_HOST", "" if ON_REPLIT else "learn.new-soft-group.net")
+SITE_HOST = os.getenv("SITE_HOST", "" if ON_REPLIT else "www.learn.newsoftplc.net")
 # The same name with or without "www." only redirects to the address above.
 SITE_ALIAS = SITE_HOST[4:] if SITE_HOST.startswith("www.") else "www." + SITE_HOST
 if LIVE and SITE_HOST:

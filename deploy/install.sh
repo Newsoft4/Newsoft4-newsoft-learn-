@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Install or update Learn App on a Linux VPS, served only at
-# https://learn.new-soft-group.net. Run as root:
+# https://www.learn.newsoftplc.net. Run as root:
 #
 #   curl -fsSL https://raw.githubusercontent.com/Newsoft4/Newsoft4-newsoft-learn-/main/deploy/install.sh | sudo bash
 #
@@ -9,8 +9,8 @@
 # Requesting the HTTPS certificate accepts the Let's Encrypt subscriber terms.
 set -euo pipefail
 
-HOST="learn.new-soft-group.net"
-ALIAS="www.learn.new-soft-group.net"
+HOST="www.learn.newsoftplc.net"
+ALIAS="learn.newsoftplc.net"
 REPO="https://github.com/Newsoft4/Newsoft4-newsoft-learn-"
 DIR="/srv/newsoft-learn"
 PORT="${LEARN_PORT:-8017}"
@@ -157,7 +157,7 @@ else
   cat <<NOTE
 
 The application is installed and running, but it is not public yet.
-Add these two DNS records in the new-soft-group.net zone:
+Add these two DNS records in the newsoftplc.net zone:
 
   A   learn       ${MINE:-<this server's IP>}
   A   www.learn   ${MINE:-<this server's IP>}

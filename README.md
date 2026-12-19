@@ -3,7 +3,7 @@
 An accessible learning platform for universities and colleges, designed first for blind and low-vision students and usable by everyone: course readings with read-aloud, recordings with transcripts, live classes, discussions, assignments, grades and private questions to lecturers.
 
 - **Invitation only.** Administrators invite Heads of Department and other administrators. Heads of Department invite lecturers, singly or by uploading the full list. Lecturers invite students.
-- **One address.** https://learn.new-soft-group.net. Enquiries: enquiry@new-soft-group.net.
+- **One address.** https://www.learn.newsoftplc.net. Enquiries: enquiry@new-soft-group.net.
 - **Every device.** A web app that installs to the home screen on iPhone, Android, Windows, Mac and Chromebook.
 
 Hosting and operation: `DEPLOY.md`. What has been tested: `VERIFICATION.md`. History: `CHANGELOG.md`.

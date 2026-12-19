@@ -1,8 +1,12 @@
 # Changelog
 
+## 2.0.1 · 20 December 2026: address
+
+- Learn App is served only at `https://www.learn.newsoftplc.net` on the Bluehost server. `learn.newsoftplc.net` redirects to it. The address `learn.new-soft-group.net` from 2.0.0 is no longer used and is refused. The enquiry address stays enquiry@new-soft-group.net.
+
 ## 2.0.0 · 20 December 2026: Learn App
 
-- Renamed to **Learn App**, served only at `https://learn.new-soft-group.net`, enquiries to enquiry@new-soft-group.net.
+- Renamed to **Learn App**, served only at `https://www.learn.newsoftplc.net`, enquiries to enquiry@new-soft-group.net.
 - **Roles.** New Head of Department role and departments. Administrators invite Heads of Department and other administrators; Heads of Department invite lecturers one at a time or by uploading the full list; lecturers invite students. The first administrator invitation is tied to info.ntt@proton.me.
 - **Sign in with email address** or username.
 - **Course pages** in the style of a learning management system: overview and announcements, readings, recordings, live classes, discussions, assignments and grades.

@@ -53,7 +53,7 @@ class Command(BaseCommand):
         invite, token = Invitation.issue(
             role=role, institution=org, department=dept, name=name, email=email
         )
-        host = settings.SITE_HOST or "learn.new-soft-group.net"
+        host = settings.SITE_HOST or "www.learn.newsoftplc.net"
         link = "https://%s/invite/%s/" % (host, token)
         from classroom.views import send_invitation
 

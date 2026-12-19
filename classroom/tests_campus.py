@@ -694,17 +694,17 @@ class CampusTests(TestCase):
 
     @override_settings(
         LIVE=True,
-        SITE_HOST="learn.new-soft-group.net",
-        SITE_ALIAS="www.learn.new-soft-group.net",
-        ALLOWED_HOSTS=["learn.new-soft-group.net", "www.learn.new-soft-group.net"],
+        SITE_HOST="www.learn.newsoftplc.net",
+        SITE_ALIAS="learn.newsoftplc.net",
+        ALLOWED_HOSTS=["www.learn.newsoftplc.net", "learn.newsoftplc.net"],
     )
     def test_one_address(self):
-        ok = Client().get("/privacy/", HTTP_HOST="learn.new-soft-group.net")
+        ok = Client().get("/privacy/", HTTP_HOST="www.learn.newsoftplc.net")
         self.assertEqual(ok.status_code, 200)
-        moved = Client().get("/install/", HTTP_HOST="www.learn.new-soft-group.net")
+        moved = Client().get("/install/", HTTP_HOST="learn.newsoftplc.net")
         self.assertEqual(moved.status_code, 301)
-        self.assertEqual(moved["Location"], "https://learn.new-soft-group.net/install/")
+        self.assertEqual(moved["Location"], "https://www.learn.newsoftplc.net/install/")
         self.assertEqual(
-            Client().get("/privacy/", HTTP_HOST="www.learn.newsoftplc.net").status_code,
+            Client().get("/privacy/", HTTP_HOST="learn.new-soft-group.net").status_code,
             400,
         )

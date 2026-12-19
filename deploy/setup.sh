@@ -15,7 +15,7 @@ python manage.py collectstatic --noinput
 python manage.py migrate --noinput
 python manage.py check --deploy
 mkdir -p tmp && touch tmp/restart.txt
-echo "Ready. Serve it at https://learn.new-soft-group.net and open /health/."
+echo "Ready. Serve it at https://www.learn.newsoftplc.net and open /health/."
 if ! grep -q '^DEMO_MODE=1' .env && [ -z "${SKIP_FIRST_ADMIN:-}" ]; then
   # Prints a single-use link for the first administrator, once.
   python manage.py invite --role admin --first-admin

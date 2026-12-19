@@ -1,9 +1,9 @@
-# Hosting Learn App at learn.new-soft-group.net
+# Hosting Learn App at www.learn.newsoftplc.net
 
-The published service answers at **https://learn.new-soft-group.net only**.
+The published service answers at **https://www.learn.newsoftplc.net only**.
 
 - Requests under any other host name are refused with HTTP 400.
-- `www.learn.new-soft-group.net` only redirects to the address above.
+- `learn.newsoftplc.net` only redirects to the address above.
 - The API accepts same-origin requests only and sends no cross-origin (CORS) permission.
 - There is no public registration. Every account starts from an invitation.
 
@@ -12,13 +12,13 @@ To publish under a different address, set `SITE_HOST` in `.env`.
 ## What the server needs
 
 - Linux with root access and Python 3.10 or newer (AlmaLinux 8 or newer, or Ubuntu 22.04 or newer).
-- HTTPS for `learn.new-soft-group.net` and `www.learn.new-soft-group.net`.
-- DNS: A records for `learn` and `www.learn` in the `new-soft-group.net` zone, pointing to the server.
+- HTTPS for `www.learn.newsoftplc.net` and `learn.newsoftplc.net`.
+- DNS: A records for `learn` and `www.learn` in the `newsoftplc.net` zone, pointing to the server.
 - Disk space for recordings and student work (`/srv/newsoft-learn/data/media`). Each uploaded recording may be up to 300 MB.
 
 ## Option A: Bluehost VPS or dedicated server (cPanel and WHM)
 
-1. In cPanel, under Domains, create the subdomain `learn.new-soft-group.net`. cPanel adds the `www` alias.
+1. In cPanel, under Domains, create the subdomain `learn.newsoftplc.net`. cPanel adds `www.learn.newsoftplc.net` as its alias.
 2. Sign in over SSH as root and run:
 
    ```
@@ -41,7 +41,7 @@ This installs nginx, PostgreSQL and a Let's Encrypt certificate. It stops withou
 
 ## After it is live
 
-- `https://learn.new-soft-group.net/health/` returns `OK`. The first page is the sign-in page.
+- `https://www.learn.newsoftplc.net/health/` returns `OK`. The first page is the sign-in page.
 - To update, run the same installer again.
 
 ## Who invites whom

@@ -30,27 +30,26 @@ To publish under a different address later, set `SITE_HOST` in `.env`.
 
 5. Select **Restart** in Setup Python App and open `https://www.learn.newsoftplc.net/health/`. It returns `OK`.
 
-## Option B: VPS with nginx
+## Option B: VPS (Ubuntu, Debian, AlmaLinux or Rocky Linux)
 
-```
-sudo adduser --system --group --home /srv/newsoft-learn learn
-sudo -u learn git clone https://github.com/Newsoft4/Newsoft4-newsoft-learn- /srv/newsoft-learn
-cd /srv/newsoft-learn
-sudo -u learn python3 -m venv .venv
-sudo -u learn bash -c 'source .venv/bin/activate && bash deploy/setup.sh'
-sudo cp deploy/newsoft-learn.service /etc/systemd/system/
-sudo systemctl enable --now newsoft-learn
-sudo certbot certonly --nginx -d www.learn.newsoftplc.net -d learn.newsoftplc.net
-sudo cp deploy/nginx.conf /etc/nginx/sites-available/newsoft-learn
-sudo ln -s /etc/nginx/sites-available/newsoft-learn /etc/nginx/sites-enabled/
-sudo nginx -t && sudo systemctl reload nginx
-```
+1. In the `newsoftplc.net` DNS zone add two A records, `learn` and `www.learn`, pointing to the VPS IP address.
+2. Sign in to the VPS as root and run:
+
+   ```
+   curl -fsSL https://raw.githubusercontent.com/Newsoft4/Newsoft4-newsoft-learn-/main/deploy/install.sh | sudo bash
+   ```
+
+The installer adds the packages it needs, places the app in `/srv/newsoft-learn` under its own `learn` user, starts it as the `newsoft-learn` service on a local port (8017), adds one nginx site and requests the HTTPS certificate. It does not change other sites on the server. If the DNS records are not ready it stops before the certificate step and prints the records to add. Run it again at any time to update.
+
+It stops without changing anything if the server runs cPanel or if another web server such as Apache holds port 80. In that case proxy `www.learn.newsoftplc.net` to `127.0.0.1:8017` from that web server, sending the `Host` and `X-Forwarded-Proto` headers.
+
+Useful commands: `systemctl status newsoft-learn`, `journalctl -u newsoft-learn -n 50`.
 
 ## After it is live
 
 - `/health/` returns `OK`. The first page offers the student and lecturer demonstration roles.
 - `http://` and the bare host name both land on `https://www.learn.newsoftplc.net`.
-- To update: `git pull`, run `bash deploy/setup.sh` again, then restart the app.
+- To update on a VPS run the installer again. On cPanel: `git pull`, `bash deploy/setup.sh`, then Restart.
 
 ## Moving from the demonstration to real accounts
 

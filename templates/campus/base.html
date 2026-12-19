@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en-NG"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Courses{% endblock %}{% if course %} · {{ course.code }}{% endif %} · Learn App</title>
+<meta name="theme-color" content="#00634f"><link rel="icon" href="/static/mark.svg"><link rel="apple-touch-icon" href="/static/icon-192.png"><link rel="manifest" href="/static/manifest.webmanifest">
+<link rel="stylesheet" href="/static/style.css"><script src="/static/basic.js"></script></head>
+<body class="campus"><a class="skip" href="#main">Skip to main content</a>
+<header><div class="wrap"><a class="brand" href="/"><img src="/static/mark.svg" alt="" width="44" height="42"><span>Learn <strong>App</strong></span></a>
+{% if user.is_authenticated %}<nav class="links" aria-label="Main">
+{% if user.role == "hod" %}<a href="/department/" aria-current="page">Department</a>
+{% else %}<a href="/">Home</a><a href="/courses/" {% if tab != "display" and tab != "install" %}aria-current="page"{% endif %}>Courses</a><a href="/#library">Library</a><a href="/#messages">Messages</a>{% endif %}
+</nav>
+<div class="tools"><a class="btn access" href="/display/" {% if tab == "display" %}aria-current="page"{% endif %}>Accessibility</a>
+<form method="post" action="/logout/">{% csrf_token %}<button>Sign out</button></form></div>{% endif %}</div></header>
+{% if course %}<nav class="coursebar" aria-label="{{ course.code }} course sections"><div class="wrap">
+<p class="coursename"><strong>{{ course.code }}</strong> {{ course.title }}</p>
+<ul>
+<li><a href="/c/{{ course.pk }}/" {% if tab == "home" %}aria-current="page"{% endif %}>Overview</a></li>
+<li><a href="/c/{{ course.pk }}/readings/" {% if tab == "readings" %}aria-current="page"{% endif %}>Readings</a></li>
+<li><a href="/c/{{ course.pk }}/videos/" {% if tab == "videos" %}aria-current="page"{% endif %}>Recordings</a></li>
+<li><a href="/c/{{ course.pk }}/live/" {% if tab == "live" %}aria-current="page"{% endif %}>Live classes</a></li>
+<li><a href="/c/{{ course.pk }}/discussions/" {% if tab == "discussions" %}aria-current="page"{% endif %}>Discussions</a></li>
+<li><a href="/c/{{ course.pk }}/assignments/" {% if tab == "assignments" %}aria-current="page"{% endif %}>Assignments</a></li>
+<li><a href="/c/{{ course.pk }}/grades/" {% if tab == "grades" %}aria-current="page"{% endif %}>Grades</a></li>
+</ul></div></nav>{% endif %}
+<main id="main" tabindex="-1">
+{% if messages %}<div class="notices" role="status" tabindex="-1" data-focus>{% for m in messages %}<p class="notice {{ m.tags }}">{{ m }}</p>{% endfor %}</div>{% endif %}
+{% block body %}{% endblock %}
+</main>
+<footer><div class="wrap footgrid"><span>Learn App{% if user.is_authenticated and user.institution %} · {{ user.institution }}{% endif %}</span>
+<span><a href="mailto:{{ CONTACT.email }}">{{ CONTACT.email }}</a> · <a href="/install/">Install the app</a> · <a href="/text/">Text-only library</a> · <a href="/privacy/">Privacy notice</a></span></div></footer></body></html>

@@ -160,22 +160,27 @@ function head(active) {
     ["library", "Library", "LibraryBig"],
     ["messages", "Messages", "MessagesSquare"],
   ];
+  // Course tools (recordings, live classes, discussions, assignments, grades)
+  // are ordinary pages outside this script.
+  const courseTools = demo
+    ? ""
+    : `<a href="/courses/">${icon("GraduationCap")}Courses</a>`;
   $("#head").innerHTML =
-    `<div class="wrap"><a class="brand" href="#home"><img src="/static/mark.svg" alt="" width="44" height="42"><span>Newsoft <strong>Learn</strong></span></a>
-  <nav class="links" aria-label="Main">${tabs.map(([r, n, i]) => `<a href="#${r}" ${active === r ? 'aria-current="page"' : ""}>${icon(i)}${n}${r === "messages" && unread ? `<span class="count">${unread}<span class="sr"> unread conversations</span></span>` : ""}</a>`).join("")}</nav>
+    `<div class="wrap"><a class="brand" href="#home"><img src="/static/mark.svg" alt="" width="44" height="42"><span>Learn <strong>App</strong></span></a>
+  <nav class="links" aria-label="Main">${tabs.map(([r, n, i]) => `<a href="#${r}" ${active === r ? 'aria-current="page"' : ""}>${icon(i)}${n}${r === "messages" && unread ? `<span class="count">${unread}<span class="sr"> unread conversations</span></span>` : ""}</a>`).join("")}${courseTools}</nav>
   <div class="tools">${button("access", "<span>Accessibility</span>", "Accessibility", "access", 'aria-haspopup="dialog"')}
   ${button("account", avatar(data.me.name) + icon("ChevronDown"), "", "identity", `aria-label="${esc(initials(data.me.name))} · Account for ${esc(data.me.name)}" aria-haspopup="dialog"`)}</div></div>`;
   const other = teacher ? "student" : "lecturer";
   $("#foot").innerHTML =
     `${data.me.demo ? '<p class="demoNote">Demonstration with fictional data. Your sample class is private to you and is removed after 24 hours.</p>' : ""}
-  <div class="between"><span>Newsoft PLC &nbsp;·&nbsp; ${demo ? "Interactive demo · Sample data only" : esc(data.me.school)}</span><div class="row">
+  <div class="between"><span>Learn App &nbsp;·&nbsp; ${demo ? "Interactive demo · Sample data only" : esc(data.me.school)}</span><div class="row">
   ${
     demo
       ? button("switch", teacher ? "Try student view" : "Try lecturer view", "GraduationCap", "link")
       : (data.me.demo
           ? `<form method="post" action="/demo/"><input type="hidden" name="csrfmiddlewaretoken" value="${esc(csrf)}"><button class="link" name="role" value="${other}">${icon("GraduationCap")}Change to ${other} view</button></form>`
           : "") +
-        '<a href="/text/">Text-only library</a><a href="/privacy/">Privacy notice</a>'
+        '<a href="/install/">Install the app</a><a href="/text/">Text-only library</a><a href="/privacy/">Privacy notice</a>'
   }
   ${button("help", "Reading help", "CircleHelp", "link")}</div></div>`;
 }
@@ -330,7 +335,7 @@ function courseCards() {
       .map(
         (
           c,
-        ) => `<article class="card course"><div class="between"><div><div class="tag">${esc(c.code)}</div><h3>${esc(c.title)}</h3></div>${href("publish/" + c.id, "Add material", "Plus", "btn outline")}</div>
+        ) => `<article class="card course"><div class="between"><div><div class="tag">${esc(c.code)}</div><h3>${esc(c.title)}</h3></div><div class="row">${demo ? "" : `<a class="btn primary" href="/c/${c.id}/">${icon("GraduationCap")}Course tools</a>`}${href("publish/" + c.id, "Add material", "Plus", "btn outline")}</div></div>
   <p class="spacer">Join code &nbsp; <code>${esc(c.invite)}</code></p>
   <div class="actions">${button("copy", "Copy code", "Copy", "", `data-code="${esc(c.invite)}"`)}${button("roster", "Students" + (c.students === undefined ? "" : " (" + c.students + ")"), "Users", "", `data-id="${c.id}"`)}${button("rotate", "Change code", "RefreshCw", "ghost", `data-id="${c.id}"`)}</div></article>`,
       )
@@ -828,7 +833,7 @@ async function route() {
     }
     restoreDraft();
     const h = $("h1");
-    document.title = h.textContent + " · Newsoft Learn";
+    document.title = h.textContent + " · Learn App";
     h.tabIndex = -1;
     if (n > 1) h.focus({ preventScroll: true });
     window.scrollTo(0, 0);
@@ -904,7 +909,7 @@ async function run(action, el) {
     case "export": {
       const records = await api("export");
       save(
-        "Newsoft Learn records.json",
+        "Learn App records.json",
         JSON.stringify(records, null, 2),
         "application/json",
       );
@@ -1047,7 +1052,7 @@ async function run(action, el) {
             : ""
         }
         <h3>Invite a student</h3>
-        <p>Newsoft Learn is by invitation only. Each invitation is a private link that works once and expires after 14 days. The student creates their own account and joins this course.</p>
+        <p>Learn App is by invitation only. Each invitation is a private link that works once and expires after 14 days. The student creates their own account and joins this course.</p>
         <form id="invite" data-course="${id}"><label for="inviteName">Student's name</label><input id="inviteName" name="name" maxlength="120" autocomplete="off" required>
         <label for="inviteEmail">Email address (optional)</label><input id="inviteEmail" name="email" type="email" maxlength="254" autocomplete="off">
         <button class="primary wide">${icon("Users")} Create invitation</button></form>

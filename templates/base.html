@@ -1,12 +1,12 @@
 <!doctype html>
 <html lang="en-NG"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{% block title %}Sign in{% endblock %} · Newsoft Learn</title>
-<meta name="description" content="Newsoft Learn: accessible course reading, listening and private questions to lecturers for blind and low-vision students.">
-<meta name="theme-color" content="#00634f"><link rel="icon" href="/static/mark.svg"><link rel="manifest" href="/static/manifest.webmanifest">
+<title>{% block title %}Sign in{% endblock %} · Learn App</title>
+<meta name="description" content="Learn App: accessible course reading, listening and private questions to lecturers for blind and low-vision students.">
+<meta name="theme-color" content="#00634f"><link rel="icon" href="/static/mark.svg"><link rel="apple-touch-icon" href="/static/icon-192.png"><link rel="manifest" href="/static/manifest.webmanifest">
 <link rel="stylesheet" href="/static/style.css"><script src="/static/basic.js"></script></head>
 <body class="basic"><a class="skip" href="#main">Skip to main content</a>
-<header><div class="wrap"><a class="brand" href="/"><img src="/static/mark.svg" alt="" width="44" height="42"><span>Newsoft <strong>Learn</strong></span></a></div></header>
+<header><div class="wrap"><a class="brand" href="/"><img src="/static/mark.svg" alt="" width="44" height="42"><span>Learn <strong>App</strong></span></a></div></header>
 {% if DEMO %}<p class="demoNote">Demonstration with fictional data. Do not enter real personal information.</p>{% endif %}
 <main id="main" class="{% block mode %}auth card{% endblock %}" tabindex="-1">{% block body %}{% endblock %}</main>
-<footer><div class="wrap footgrid"><span>Newsoft PLC · A Nigerian-owned company</span>
-<span><a href="mailto:{{ CONTACT.email }}">{{ CONTACT.email }}</a> · <a href="/privacy/">Privacy notice</a></span></div></footer></body></html>
+<footer><div class="wrap footgrid"><span>Learn App</span>
+<span><a href="mailto:{{ CONTACT.email }}">{{ CONTACT.email }}</a> · <a href="/install/">Install the app</a> · <a href="/privacy/">Privacy notice</a></span></div></footer></body></html>

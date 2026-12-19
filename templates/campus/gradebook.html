@@ -1,0 +1,15 @@
+{% extends 'campus/base.html' %}
+{% block title %}Grades{% endblock %}
+{% block body %}
+<h1>Grades</h1>
+<p>Each student sees only their own marks. To mark work, open the assignment.</p>
+{% if work and table %}
+<div class="scroll" role="region" aria-label="Gradebook table" tabindex="0"><table>
+<caption class="sr">Marks for every student in {{ course.code }}</caption>
+<thead><tr><th scope="col">Student</th>{% for a in work %}<th scope="col"><a href="/c/{{ course.pk }}/assignments/{{ a.pk }}/">{{ a.title }}</a><br><span class="meta">out of {{ a.points }}</span></th>{% endfor %}<th scope="col">Total</th></tr></thead>
+<tbody>{% for student, cells, total in table %}<tr><th scope="row">{{ student.label }}</th>
+{% for x in cells %}<td>{% if x and x.grade is not None %}{{ x.grade|floatformat:"-1" }}{% elif x %}To mark{% else %}None{% endif %}</td>{% endfor %}
+<td>{% if total is not None %}<strong>{{ total|floatformat:"-1" }}</strong>{% else %}None{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+<p><a class="btn" href="?format=csv">Download grades (CSV)</a></p>
+{% elif not work %}<p>No assignment has been set.</p>{% else %}<p>No students are enrolled in this course yet.</p>{% endif %}
+{% endblock %}

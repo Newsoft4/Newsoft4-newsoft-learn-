@@ -1,0 +1,32 @@
+{% extends 'campus/base.html' %}
+{% block title %}Live room: {{ live.title }}{% endblock %}
+{% block body %}
+<p><a href="/c/{{ course.pk }}/live/{{ live.pk }}/">Back to the class page</a></p>
+<h1>Live room: {{ live.title }}</h1>
+{% if not teaches %}<p class="notice success" role="status" tabindex="-1" data-focus>You are marked present.</p>{% endif %}
+{% if embed %}
+<p><a href="{{ address }}" target="_blank" rel="noopener">Open the room in a new tab instead</a></p>
+<iframe class="room" title="Live room for {{ live.title }}" src="{{ address }}" allow="camera; microphone; display-capture; fullscreen; autoplay" allowfullscreen></iframe>
+{% else %}
+<p><a class="btn primary big" href="{{ address }}" target="_blank" rel="noopener">Enter the live room (opens in a new tab)</a></p>
+{% endif %}
+{% if not live.link %}
+<section aria-labelledby="h-how"><h2 id="h-how">In the live room</h2>
+<ol>
+<li>The room asks for your name the first time. Type it, then select Join meeting.</li>
+<li>Allow the microphone when your browser asks, so that you can speak when invited.</li>
+{% if teaches %}<li>The first person to enter leads the room. Enter a few minutes early. From the security options you can turn on the lobby, so that you admit each student.</li>{% endif %}
+</ol>
+<h3>Keyboard keys in the room</h3>
+<ul>
+<li><kbd>M</kbd> turns your microphone on or off.</li>
+<li><kbd>V</kbd> turns your camera on or off.</li>
+<li><kbd>R</kbd> raises or lowers your hand.</li>
+<li><kbd>C</kbd> opens or closes the chat.</li>
+<li>Hold <kbd>Space</kbd> to speak while muted.</li>
+<li><kbd>?</kbd> lists every key.</li>
+</ul>
+<p class="meta">The live room runs on {{ live_server }}, an open-source Jitsi meeting service. It works in the browser and with screen readers. On a phone it may offer its own app; the browser also works.</p>
+</section>
+{% endif %}
+{% endblock %}

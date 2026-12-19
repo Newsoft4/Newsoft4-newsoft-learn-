@@ -1,0 +1,15 @@
+{% extends 'campus/base.html' %}
+{% block title %}My grades{% endblock %}
+{% block body %}
+<h1>My grades</h1>
+<p>Only you and your lecturer can see these marks.</p>
+{% if rows %}
+<div class="scroll" role="region" aria-label="Grades table" tabindex="0"><table>
+<caption class="sr">My marks in {{ course.code }}</caption>
+<thead><tr><th scope="col">Assignment</th><th scope="col">Mark</th><th scope="col">Out of</th><th scope="col">Feedback</th></tr></thead>
+<tbody>{% for a, s in rows %}<tr><th scope="row"><a href="/c/{{ course.pk }}/assignments/{{ a.pk }}/">{{ a.title }}</a></th>
+<td>{% if s and s.grade is not None %}{{ s.grade|floatformat:"-1" }}{% elif s %}Handed in, not yet marked{% else %}Not handed in{% endif %}</td><td>{{ a.points }}</td>
+<td>{% if s and s.feedback %}{{ s.feedback|linebreaksbr }}{% else %}None{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+{% if possible %}<p class="card"><strong>Total so far: {{ earned|floatformat:"-1" }} out of {{ possible }}</strong> across marked work.</p>{% endif %}
+{% else %}<p>No assignment has been set, so there are no marks yet.</p>{% endif %}
+{% endblock %}

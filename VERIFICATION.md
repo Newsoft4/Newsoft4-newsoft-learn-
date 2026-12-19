@@ -54,3 +54,17 @@ Not verified: `deploy/install.sh` on a real VPS (package installation, PostgreSQ
 - The production server was rehearsed with the single-file database: `/health/` returned 200, plain HTTP and the bare host name redirected to `https://www.learn.newsoftplc.net`, another host name returned 400, the sign-in page showed "invitation only", the administrator link printed once and `manage.py backup` wrote a copy.
 
 Not verified: `deploy/install-bluehost.sh` on a real Bluehost server. Its cPanel steps (account lookup, Apache include files, AutoSSL) and the Apache proxy settings have not been run anywhere.
+
+## Release 2.0 checks (20 December 2026)
+
+- 50 Django tests pass on SQLite and on PostgreSQL 16. The 14 new tests cover: course pages for members only; announcements; recording upload, byte-range streaming, captions, hiding and links; live-class joining, attendance, the private reason for absence and the lecturer-only register; embedded-room security headers; discussions and moderation; assignments, file privacy, marking limits, locked work and private grades; Head of Department invitations singly and in bulk, across departments; sign-in by email; the first administrator's fixed email address; branding and upload limits; the single address.
+- A Chrome walkthrough covered 44 page states as administrator, Head of Department, lecturer (desktop) and student (375 pixel phone), in standard, dark, high-contrast and extra-large text settings. axe-core with WCAG 2.0, 2.1 and 2.2 A and AA plus best-practice rules reported no violations, no horizontal overflow and exactly one main heading on every page. Focus moved to the result message or the first error after each form. An uploaded audio recording played with the correct length.
+- The production server was rehearsed with the single-file database: `learn.new-soft-group.net` returned 200, `www.learn.new-soft-group.net` redirected to it, the old address and an unknown name returned 400, course and department pages redirected signed-out visitors to sign-in, and the administrator invitation named info.ntt@proton.me.
+- kMeet was checked in a browser: it serves a join page for a room name chosen by the app.
+
+Not verified:
+- The installers on a real server, and whether `new-soft-group.net` is on the Bluehost server.
+- A real live class with several people in the room, and whether kMeet permits the embedded mode (the default opens the room in a new tab).
+- Email delivery of invitations.
+- Video (as opposed to audio) playback on iPhone, large uploads over a slow connection, and disk use under real load.
+- Testing with blind and low-vision students using their own screen readers. Automated checks do not replace this.

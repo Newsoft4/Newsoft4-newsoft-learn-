@@ -1,0 +1,41 @@
+{% extends 'campus/base.html' %}
+{% block title %}{{ live.title }}{% endblock %}
+{% block body %}
+<p><a href="/c/{{ course.pk }}/live/">All live classes</a></p>
+<h1>{{ live.title }}</h1>
+<p><strong>{{ live.starts|date:"l j F Y, g:i A" }} West Africa Time</strong>, for {{ live.minutes }} minutes, with {{ course.lecturer.label }}.</p>
+{% if live.notes %}{{ live.notes|linebreaks }}{% endif %}
+{% if live.state == "cancelled" %}<p class="warning">This class was cancelled.</p>
+{% elif live.state == "open" or teaches and live.state == "upcoming" %}
+<form method="post">{% csrf_token %}<input type="hidden" name="do" value="join">
+<button class="primary big">{% if teaches %}Open the live room{% else %}Join the live class{% endif %}</button></form>
+<p class="meta">{% if teaches %}Students can join from 15 minutes before the start.{% else %}Joining marks you as present. Your microphone and camera start switched off.{% endif %}</p>
+{% elif live.state == "upcoming" %}<p class="card">The room opens 15 minutes before the start. Return to this page then and select Join the live class.</p>
+{% else %}<p class="card">This class has ended.{% if mine and mine.present %} You were marked present.{% endif %}</p>{% endif %}
+
+{% if not teaches and live.state != "cancelled" %}
+<section aria-labelledby="h-reason"><h2 id="h-reason">{% if live.state == "ended" %}Were you absent?{% else %}Cannot attend?{% endif %}</h2>
+{% if mine and mine.reason %}<p>You sent this reason on {{ mine.reason_at|date:"j F Y, g:i A" }}. You can change it below.</p>{% endif %}
+<form method="post" class="card formcard">{% csrf_token %}<input type="hidden" name="do" value="reason">
+{% include 'campus/_form.html' %}
+<p><button>Send reason to my lecturer</button></p></form></section>
+{% endif %}
+
+{% if teaches %}
+<section aria-labelledby="h-reg"><h2 id="h-reg">Attendance</h2>
+<p>{{ present }} of {{ register|length }} student{{ register|length|pluralize }} present. Students are marked present when they join. You can correct a record below. Reasons for absence are visible to you only.</p>
+{% if register %}
+<div class="scroll" role="region" aria-label="Attendance table" tabindex="0"><table>
+<caption class="sr">Attendance for {{ live.title }}</caption>
+<thead><tr><th scope="col">Student</th><th scope="col">Attendance</th><th scope="col">Reason for absence</th><th scope="col">Change</th></tr></thead>
+<tbody>{% for s, a in register %}<tr><th scope="row">{{ s.label }}</th>
+<td>{% if a and a.present %}Present{% if a.joined %}, joined {{ a.joined|date:"g:i A" }}{% endif %}{% else %}Absent{% endif %}</td>
+<td>{% if a and a.reason %}{{ a.reason|linebreaksbr }}{% else %}None given{% endif %}</td>
+<td><form method="post">{% csrf_token %}<input type="hidden" name="student" value="{{ s.pk }}">
+{% if a and a.present %}<button name="do" value="absent">Mark absent<span class="sr">: {{ s.label }}</span></button>{% else %}<button name="do" value="present">Mark present<span class="sr">: {{ s.label }}</span></button>{% endif %}</form></td></tr>{% endfor %}</tbody></table></div>
+<p><a class="btn" href="?format=csv">Download attendance (CSV)</a></p>
+{% else %}<p>No students are enrolled in this course yet.</p>{% endif %}
+{% if live.state != "cancelled" and live.state != "ended" %}<form method="post">{% csrf_token %}<button name="do" value="cancel">Cancel this class</button></form>{% endif %}
+</section>
+{% endif %}
+{% endblock %}

@@ -3,34 +3,42 @@
 {% block mode %}plain card{% endblock %}
 {% block body %}
 <h1>Privacy notice</h1>
-<p>Newsoft Learn is operated by Newsoft PLC, a Nigerian-owned company, for participating universities and colleges. This notice explains in plain language what the service keeps about you and why. Your institution may give you a fuller notice of its own.</p>
+<p>Learn App is operated by Newsoft for participating universities and colleges. This notice explains in plain language what the service keeps about you and why. Your institution may give you a fuller notice of its own.</p>
 {% if DEMO %}<p class="warning">You are using the demonstration. It holds fictional sample data only. Anything you type is kept in your own temporary class and removed after 24 hours. Do not enter real personal information.</p>{% endif %}
 <h2>What the service keeps</h2>
 <ul>
-<li>Your account: name, username, role and institution, as provided by your institution.</li>
+<li>Your account: name, email address, username, role, institution and department, from your invitation and what you enter when you accept it.</li>
 <li>Your study record: the courses you joined, your place in each reading, one bookmark per reading and whether you marked it complete.</li>
-<li>Your private messages with a lecturer and the reading section each question refers to.</li>
-<li>Invitations: the name or email address your lecturer or an administrator entered to invite you, kept until the invitation is used or expires. The private link itself is never stored.</li>
-<li>A security record of events such as signing in, changing a password, joining a course or being removed from one. It never contains the text of a message or a reading.</li>
+<li>Your private messages with a lecturer, and what you post in course discussions.</li>
+<li>Work you hand in for assignments, and the marks and feedback your lecturer gives.</li>
+<li>Attendance at live classes: whether and when you joined, and any reason for absence that you choose to give.</li>
+<li>Recordings, transcripts, announcements and readings that lecturers add to a course.</li>
+<li>A security record of events such as signing in, accepting an invitation or handing in work. It never contains the text of a message, a reading or your work.</li>
 </ul>
 <h2>What the service does not ask for</h2>
-<p>It does not ask for disability or medical documentation, and it does not record which accessibility settings or voice you use. Those preferences stay in your browser.</p>
+<p>It does not ask for disability or medical documentation, and it does not record which accessibility settings or voice you use. Those preferences stay in your browser. You never have to give a medical reason for an absence.</p>
 <h2>Who can see your information</h2>
 <ul>
-<li>Your lecturer sees your name, your username and the questions you send them. Other students cannot see your messages.</li>
+<li>Your lecturer sees your name, your username, your private questions, your work, your marks, your attendance and any reason for absence you give.</li>
+<li>Other students in your course see your name and what you post in course discussions. They cannot see your private messages, your work, your marks, your attendance or your reason for absence.</li>
 <li>Lecturers see how many students opened or completed a reading as totals only, not your individual reading position.</li>
-<li>Authorised Newsoft operators who run the service can access stored records to support and secure it.</li>
+<li>A Head of Department sees the lecturers and course names in the department and how many students each course has. They do not see course content, marks, attendance or messages.</li>
+<li>Authorised operators who run the service can access stored records to support and secure it.</li>
 </ul>
+<h2>Live classes</h2>
+<p>Live classes open in a separate video meeting service ({{ LIVE_SERVER }}), or in the meeting link your lecturer chooses. Your sound, picture and the name you enter go to that service and to the people in the room, under that service's own privacy terms. Learn App itself records only that you joined. A room does not record the class unless a person in it starts a recording.</p>
+<h2>Recordings on other sites</h2>
+<p>When a lecturer links to a recording on another website, opening it takes you to that website under its own privacy terms.</p>
 <h2>Speech and voices</h2>
-<p>Course audio is produced on the Newsoft Learn server. If you choose an online voice from your own device, your device may send the text to that voice provider. Choose an on-device voice for private reading.</p>
+<p>Reading audio is produced on the Learn App server. If you choose an online voice from your own device, your device may send the text to that voice provider. Choose an on-device voice for private reading.</p>
 <h2>How long records are kept</h2>
-<p>Records are kept for the period agreed with your institution and then deleted. Text files that you download stay on your device until you remove them.</p>
+<p>Records are kept for the period agreed with your institution and then deleted. Files that you download stay on your device until you remove them.</p>
 <h2>Your choices</h2>
 <ul>
-<li>You can download a copy of your own records from your account menu in the full app.</li>
-<li>To correct or delete your records, or to object to their use, contact your institution’s learning support team or Newsoft.</li>
+<li>You can download a copy of your own records from your account menu on the home page.</li>
+<li>To correct or delete your records, or to object to their use, contact your institution’s learning support team or write to us.</li>
 </ul>
 <h2>Contact</h2>
-<p>Newsoft PLC, Suite 409, Adamawa Plaza, Central Business District, Abuja. Email <a href="mailto:{{ CONTACT.email }}">{{ CONTACT.email }}</a>.</p>
-<p><a href="/">Return to Newsoft Learn</a></p>
+<p>Email <a href="mailto:{{ CONTACT.email }}">{{ CONTACT.email }}</a>.</p>
+<p><a href="/">Return to Learn App</a></p>
 {% endblock %}

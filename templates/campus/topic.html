@@ -1,0 +1,21 @@
+{% extends 'campus/base.html' %}
+{% block title %}{{ topic.title }}{% endblock %}
+{% block body %}
+<p><a href="/c/{{ course.pk }}/discussions/">All topics</a></p>
+<h1>{{ topic.title }}</h1>
+{% if topic.closed %}<p class="warning">This topic is closed to new replies.</p>{% endif %}
+<article class="card post"><h2 class="who">{{ topic.author.label }}{% if topic.author_id == course.lecturer_id %} <span class="pill">Lecturer</span>{% endif %}</h2><p class="meta">{{ topic.created|date:"j F Y, g:i A" }}</p>{{ topic.body|linebreaks }}</article>
+<h2>{{ posts|length }} repl{{ posts|length|pluralize:"y,ies" }}</h2>
+{% for p in posts %}<article class="card post" id="post{{ p.pk }}" tabindex="-1">
+{% if p.removed %}<p class="meta">A reply was removed by the lecturer.</p>
+{% else %}<h3 class="who">{{ p.author.label }}{% if p.author_id == course.lecturer_id %} <span class="pill">Lecturer</span>{% endif %}</h3><p class="meta">{{ p.created|date:"j F Y, g:i A" }}</p>{{ p.body|linebreaks }}
+{% if teaches %}<form method="post">{% csrf_token %}<input type="hidden" name="post" value="{{ p.pk }}"><button name="do" value="remove">Remove<span class="sr"> the reply by {{ p.author.label }}</span></button></form>{% endif %}{% endif %}
+</article>{% endfor %}
+{% if not topic.closed %}<section aria-labelledby="h-reply"><h2 id="h-reply">Reply</h2>
+<form method="post" class="card formcard">{% csrf_token %}<input type="hidden" name="do" value="reply">{% include 'campus/_form.html' %}<p><button class="primary">Post reply</button></p></form></section>{% endif %}
+{% if teaches %}<section aria-labelledby="h-mod"><h2 id="h-mod">Lecturer tools</h2>
+<form method="post" class="row">{% csrf_token %}
+<button name="do" value="pin">{% if topic.pinned %}Unpin{% else %}Pin to the top{% endif %}</button>
+<button name="do" value="close">{% if topic.closed %}Reopen topic{% else %}Close topic{% endif %}</button>
+<button name="do" value="delete">Remove whole topic</button></form></section>{% endif %}
+{% endblock %}

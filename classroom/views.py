@@ -25,6 +25,7 @@ from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_http_methods, require_POST
 
 from .models import (
+    Attendance,
     AuditEvent,
     Course,
     Institution,
@@ -32,7 +33,10 @@ from .models import (
     Material,
     Message,
     Person,
+    Post,
     Progress,
+    Submission,
+    Topic,
     Thread,
     audit,
     invitation,
@@ -51,6 +55,10 @@ LIMITS = {
     "revise": 60,
     "export": 6,
     "invite": 80,
+    "bulk": 10,
+    "post": 120,
+    "upload": 20,
+    "submit": 40,
     "speech": 900,
 }
 SLOW = "You have reached the hourly limit for this action. Try again later."
@@ -265,12 +273,12 @@ def send_invitation(invite, link):
     """Email the link when a mail server is configured. Returns True if sent."""
     if not (invite.email and settings.EMAIL_HOST):
         return False
-    place = str(invite.institution) if invite.institution else "Newsoft Learn"
+    place = str(invite.department or invite.institution or settings.APP_NAME)
     body = (
-        "Hello%s,\n\nYou are invited to join Newsoft Learn as %s for %s.\n\n"
+        "Hello%s,\n\nYou are invited to join Learn App as %s for %s.\n\n"
         "Open this private link to create your account. It works once and "
         "expires on %s.\n\n%s\n\nIf you did not expect this message, ignore it.\n\n"
-        "Newsoft PLC\n%s\n"
+        "Learn App\n%s\n"
         % (
             " " + invite.name if invite.name else "",
             invite.get_role_display().lower(),
@@ -282,7 +290,7 @@ def send_invitation(invite, link):
     )
     return bool(
         send_mail(
-            "Your invitation to Newsoft Learn",
+            "Your invitation to Learn App",
             body,
             None,
             [invite.email],
@@ -322,6 +330,46 @@ def export(u):
                 lastOpened=p.touched,
             )
             for p in Progress.objects.filter(student=u).select_related("material")
+        ],
+        "discussionPosts": [
+            dict(course=t.course.code, topic=t.title, posted=t.created, text=t.body)
+            for t in Topic.objects.filter(author=u).select_related("course")
+        ]
+        + [
+            dict(
+                course=p.topic.course.code,
+                topic=p.topic.title,
+                posted=p.created,
+                text=p.body,
+            )
+            for p in Post.objects.filter(author=u, removed=False).select_related(
+                "topic__course"
+            )
+        ],
+        "assignments": [
+            dict(
+                course=x.assignment.course.code,
+                assignment=x.assignment.title,
+                handedIn=x.submitted,
+                text=x.text,
+                file=x.filename,
+                mark=x.grade,
+                outOf=x.assignment.points,
+                feedback=x.feedback,
+            )
+            for x in Submission.objects.filter(student=u).select_related(
+                "assignment__course"
+            )
+        ],
+        "liveClasses": [
+            dict(
+                course=a.live.course.code,
+                liveClass=a.live.title,
+                present=a.present,
+                joined=a.joined,
+                reasonForAbsence=a.reason,
+            )
+            for a in Attendance.objects.filter(student=u).select_related("live__course")
         ],
         "messages": [
             dict(
@@ -422,6 +470,7 @@ def act(request, action):
             with transaction.atomic():
                 obj = Course.objects.create(
                     institution=u.institution,
+                    department=u.department,
                     lecturer=u,
                     code=code,
                     title=clean(data, "title", 150),
@@ -589,11 +638,13 @@ def home(request):
         return SignIn.as_view()(request)
     if request.user.is_superuser:
         return redirect("/admin/")
+    if request.user.role == "hod":
+        return redirect("/department/")
     return render(request, "index.html")
 
 
 def learner(u):
-    return bool(u.institution_id) and not u.is_superuser
+    return bool(u.institution_id) and not u.is_superuser and u.role != "hod"
 
 
 @login_required
@@ -737,12 +788,27 @@ class Password(auth_views.PasswordChangeView):
 class Join(BaseUserCreationForm):
     class Meta:
         model = Person
-        fields = ("first_name", "last_name", "username")
+        fields = ("first_name", "last_name", "email", "username")
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, fixed_email="", **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["first_name"].required = True
-        self.fields["last_name"].required = True
+        for name in ("first_name", "last_name", "email"):
+            self.fields[name].required = True
+        self.fields["email"].help_text = "You can sign in with this address."
+        self.fields["username"].help_text = (
+            "A short name for signing in, without spaces. Letters, digits and @ . + - _ only."
+        )
+        self.fixed_email = fixed_email
+        if fixed_email:
+            # The invitation was issued to this address and it cannot be changed.
+            self.fields["email"].disabled = True
+            self.fields["email"].initial = fixed_email
+
+    def clean_email(self):
+        email = (self.fixed_email or self.cleaned_data["email"]).strip()
+        if Person.objects.filter(email__iexact=email).exists():
+            raise ValidationError("An account with this email address already exists.")
+        return email
 
 
 @require_http_methods(["GET", "POST"])
@@ -764,9 +830,18 @@ def accept(request, token):
     start = (
         Person(is_staff=True, is_superuser=True)
         if invite.role == "admin"
-        else Person(role=invite.role, institution=invite.institution)
+        else Person(
+            role=invite.role,
+            institution=invite.institution,
+            department=invite.department,
+        )
     )
-    form = Join(request.POST or None, instance=start)
+    form = Join(
+        request.POST or None,
+        instance=start,
+        fixed_email=invite.email if invite.role in ("admin", "hod") else "",
+        initial={"email": invite.email},
+    )
     if request.method == "POST" and form.is_valid():
         with transaction.atomic():
             # Lock the invitation so that it cannot be used twice at once.
@@ -779,6 +854,8 @@ def accept(request, token):
             else:
                 person.role = locked.role
                 person.institution = locked.institution
+                person.department = locked.department
+            person.email = form.cleaned_data["email"]
             person.save()
             if locked.course_id and locked.role == "student":
                 locked.course.students.add(person)
@@ -818,7 +895,7 @@ def demo_enter(request):
                 "problem.html",
                 {
                     "title": "The demonstration is busy",
-                    "text": "Many people are trying Newsoft Learn right now. Try again in a few minutes.",
+                    "text": "Many people are trying Learn App right now. Try again in a few minutes.",
                 },
                 status=503,
             )

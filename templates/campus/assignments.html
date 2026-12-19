@@ -1,0 +1,10 @@
+{% extends 'campus/base.html' %}
+{% block title %}Assignments{% endblock %}
+{% block body %}
+<h1>Assignments</h1>
+{% if teaches %}<p><a class="btn primary" href="/c/{{ course.pk }}/assignments/new/">Set an assignment</a></p>{% endif %}
+{% if rows %}<ul class="rows">{% for a, mine, handed, unmarked in rows %}<li><a href="/c/{{ course.pk }}/assignments/{{ a.pk }}/">{{ a.title }}</a><br>
+<span class="meta">Due {{ a.due|date:"l j F Y, g:i A" }} WAT · {{ a.points }} marks ·
+{% if teaches %}{{ handed }} handed in, {{ unmarked }} to mark{% elif mine and mine.grade is not None %}<strong>Marked: {{ mine.grade|floatformat:"-1" }} out of {{ a.points }}</strong>{% elif mine %}<strong>Handed in</strong>{% if mine.late %} (late){% endif %}{% else %}<strong>Not handed in</strong>{% endif %}</span></li>{% endfor %}</ul>
+{% else %}<p>No assignment has been set.</p>{% endif %}
+{% endblock %}

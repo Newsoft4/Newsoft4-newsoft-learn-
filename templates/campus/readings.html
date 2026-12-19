@@ -1,0 +1,10 @@
+{% extends 'campus/base.html' %}
+{% block title %}Readings{% endblock %}
+{% block body %}
+<h1>Readings</h1>
+<p>Open a reading to read it, listen to it, keep your place and ask the lecturer a private question.</p>
+{% if teaches %}<p><a class="btn primary" href="/#publish/{{ course.pk }}">Add a reading</a></p>{% endif %}
+{% if books %}<ul class="rows">{% for b in books %}<li><a href="/#read/{{ b.pk }}">{{ b.title }}</a>{% if b.withdrawn %} <span class="pill">Hidden from students</span>{% endif %}<br>
+<span class="meta">{{ b.count }} section{{ b.count|pluralize }} · <a href="/text/{{ b.pk }}/">Text-only version<span class="sr"> of {{ b.title }}</span></a></span></li>{% endfor %}</ul>
+{% else %}<p>No readings have been published for this course yet.</p>{% endif %}
+{% endblock %}

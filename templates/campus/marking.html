@@ -1,0 +1,20 @@
+{% extends 'campus/base.html' %}
+{% block title %}Mark: {{ work.title }}{% endblock %}
+{% block body %}
+<p><a href="/c/{{ course.pk }}/assignments/">All assignments</a></p>
+<h1>{{ work.title }}</h1>
+<p><strong>Due {{ work.due|date:"l j F Y, g:i A" }} West Africa Time.</strong> {{ work.points }} marks.</p>
+<details><summary>Instructions given to students</summary><div class="card">{{ work.instructions|linebreaks }}</div></details>
+<h2>Students' work</h2>
+{% for student, s, form in rows %}
+<section class="card post" {% if s %}id="work{{ s.pk }}" tabindex="-1"{% endif %} aria-labelledby="w{{ student.pk }}">
+<h3 id="w{{ student.pk }}">{{ student.label }}</h3>
+{% if s %}<p class="meta">Handed in {{ s.submitted|date:"j F Y, g:i A" }}{% if s.late %} <strong>(late)</strong>{% endif %}{% if s.grade is not None %} · Marked {{ s.grade|floatformat:"-1" }} out of {{ work.points }}{% else %} · <strong>Not yet marked</strong>{% endif %}</p>
+{% if s.text %}<div class="answer">{{ s.text|linebreaks }}</div>{% endif %}
+{% if s.file %}<p><a href="/c/{{ course.pk }}/work/{{ s.pk }}/">Download file: {{ s.filename }}<span class="sr"> from {{ student.label }}</span></a></p>{% endif %}
+<form method="post" class="formcard">{% csrf_token %}<input type="hidden" name="submission" value="{{ s.pk }}">{% include 'campus/_form.html' %}
+<p><button class="primary">Save mark<span class="sr"> for {{ student.label }}</span></button></p></form>
+{% else %}<p class="meta">Nothing handed in.</p>{% endif %}
+</section>
+{% empty %}<p>No students are enrolled in this course yet.</p>{% endfor %}
+{% endblock %}

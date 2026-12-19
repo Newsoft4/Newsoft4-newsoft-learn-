@@ -1,0 +1,10 @@
+{% extends 'campus/base.html' %}
+{% block title %}Recordings{% endblock %}
+{% block body %}
+<h1>Recordings</h1>
+<p>Video and audio for this course. Every recording has a transcript or full description that you can read.</p>
+{% if teaches %}<p><a class="btn primary" href="/c/{{ course.pk }}/videos/new/">Add a recording</a></p>{% endif %}
+{% if videos %}<ul class="rows">{% for v in videos %}<li><a href="/c/{{ course.pk }}/videos/{{ v.pk }}/">{{ v.title }}</a>{% if v.withdrawn %} <span class="pill">Hidden from students</span>{% endif %}<br>
+<span class="meta">Added {{ v.created|date:"j F Y" }}{% if v.link %} · On another site{% endif %}{% if v.captions %} · Captions{% endif %}</span></li>{% endfor %}</ul>
+{% else %}<p>No recordings yet.</p>{% endif %}
+{% endblock %}

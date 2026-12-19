@@ -1,6 +1,14 @@
-# Newsoft Learn
+# Learn App
 
-A web application for a supervised university and college pilot in Nigeria. It supports course reading with a screen reader or optional speech, private questions anchored to a reading section, and lecturer responses. Open **Newsoft_Learn_Guide.html** for the operator and user guide.
+An accessible learning platform for universities and colleges, designed first for blind and low-vision students and usable by everyone: course readings with read-aloud, recordings with transcripts, live classes, discussions, assignments, grades and private questions to lecturers.
+
+- **Invitation only.** Administrators invite Heads of Department and other administrators. Heads of Department invite lecturers, singly or by uploading the full list. Lecturers invite students.
+- **One address.** https://learn.new-soft-group.net. Enquiries: enquiry@new-soft-group.net.
+- **Every device.** A web app that installs to the home screen on iPhone, Android, Windows, Mac and Chromebook.
+
+Hosting and operation: `DEPLOY.md`. What has been tested: `VERIFICATION.md`. History: `CHANGELOG.md`.
+
+The sections below describe earlier releases, when the product was called Newsoft Learn.
 
 ## What changed in release 1.1
 

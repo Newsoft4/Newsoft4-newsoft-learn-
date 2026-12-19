@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Install or update Newsoft Learn on a Linux VPS, served only at
-# https://www.learn.newsoftplc.net. Run as root:
+# Install or update Learn App on a Linux VPS, served only at
+# https://learn.new-soft-group.net. Run as root:
 #
 #   curl -fsSL https://raw.githubusercontent.com/Newsoft4/Newsoft4-newsoft-learn-/main/deploy/install.sh | sudo bash
 #
@@ -9,12 +9,12 @@
 # Requesting the HTTPS certificate accepts the Let's Encrypt subscriber terms.
 set -euo pipefail
 
-HOST="www.learn.newsoftplc.net"
-ALIAS="learn.newsoftplc.net"
+HOST="learn.new-soft-group.net"
+ALIAS="www.learn.new-soft-group.net"
 REPO="https://github.com/Newsoft4/Newsoft4-newsoft-learn-"
 DIR="/srv/newsoft-learn"
 PORT="${LEARN_PORT:-8017}"
-EMAIL="${CERT_EMAIL:-info@newsoftplc.com}"
+EMAIL="${CERT_EMAIL:-enquiry@new-soft-group.net}"
 
 say() { printf '\n== %s\n' "$*"; }
 stop() { printf '\nSTOPPED: %s\n' "$*" >&2; exit 1; }
@@ -95,7 +95,7 @@ runuser -u learn -- bash -c "cd '$DIR' && source .venv/bin/activate && SKIP_FIRS
 say "Starting the service"
 cat > /etc/systemd/system/newsoft-learn.service <<UNIT
 [Unit]
-Description=Newsoft Learn
+Description=Learn App
 After=network.target
 
 [Service]
@@ -157,7 +157,7 @@ else
   cat <<NOTE
 
 The application is installed and running, but it is not public yet.
-Add these two DNS records in the newsoftplc.net zone:
+Add these two DNS records in the new-soft-group.net zone:
 
   A   learn       ${MINE:-<this server's IP>}
   A   www.learn   ${MINE:-<this server's IP>}

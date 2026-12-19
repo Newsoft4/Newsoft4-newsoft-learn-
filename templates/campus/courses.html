@@ -1,0 +1,14 @@
+{% extends 'campus/base.html' %}
+{% block title %}My courses{% endblock %}
+{% block body %}
+<h1>My courses</h1>
+{% if courses %}
+<ul class="tiles">{% for c in courses %}
+<li class="card"><h2><a href="/c/{{ c.pk }}/">{{ c.code }}: {{ c.title }}</a></h2>
+<p class="meta">{% if teacher %}{{ c.size }} student{{ c.size|pluralize }}{% else %}Lecturer: {{ c.lecturer.label }}{% endif %}</p>
+<p class="quick"><a href="/c/{{ c.pk }}/readings/">Readings</a> <a href="/c/{{ c.pk }}/videos/">Recordings</a> <a href="/c/{{ c.pk }}/live/">Live classes</a> <a href="/c/{{ c.pk }}/discussions/">Discussions</a> <a href="/c/{{ c.pk }}/assignments/">Assignments</a> <a href="/c/{{ c.pk }}/grades/">Grades</a></p></li>
+{% endfor %}</ul>
+{% else %}
+<p>{% if teacher %}You have no courses yet. Create your first course from the <a href="/">home page</a>.{% else %}You are not in a course yet. Your lecturer will invite you, or give you a join code to enter on the <a href="/">home page</a>.{% endif %}</p>
+{% endif %}
+{% endblock %}

@@ -22,14 +22,36 @@ class Institution(models.Model):
         return self.name
 
 
+class Department(models.Model):
+    institution = models.ForeignKey(Institution, on_delete=models.PROTECT)
+    name = models.CharField(max_length=150)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["institution", "name"], name="unique_department"
+            )
+        ]
+
+    def __str__(self):
+        return self.name
+
+
 class Person(AbstractUser):
     role = models.CharField(
-        choices=[("student", "Student"), ("lecturer", "Lecturer")],
+        choices=[
+            ("student", "Student"),
+            ("lecturer", "Lecturer"),
+            ("hod", "Head of Department"),
+        ],
         max_length=12,
         default="student",
     )
     institution = models.ForeignKey(
         Institution, on_delete=models.PROTECT, null=True, blank=True
+    )
+    department = models.ForeignKey(
+        Department, on_delete=models.PROTECT, null=True, blank=True
     )
     must_change = models.BooleanField(
         "must change password",
@@ -47,12 +69,21 @@ class Person(AbstractUser):
             raise ValidationError(
                 "Choose an institution for each teaching or student account."
             )
+        if self.role == "hod" and not self.department_id:
+            raise ValidationError("Choose the department this person heads.")
+        if self.department_id and (
+            self.department.institution_id != self.institution_id
+        ):
+            raise ValidationError("The department belongs to another institution.")
 
 
 class Course(models.Model):
     institution = models.ForeignKey(Institution, on_delete=models.PROTECT)
     lecturer = models.ForeignKey(
         Person, on_delete=models.PROTECT, related_name="teaching"
+    )
+    department = models.ForeignKey(
+        Department, on_delete=models.SET_NULL, null=True, blank=True
     )
     students = models.ManyToManyField(Person, related_name="enrolled", blank=True)
     code = models.CharField(max_length=20)
@@ -143,6 +174,7 @@ class Invitation(models.Model):
     ROLES = [
         ("student", "Student"),
         ("lecturer", "Lecturer"),
+        ("hod", "Head of Department"),
         ("admin", "Administrator"),
     ]
     DAYS = 14
@@ -151,6 +183,13 @@ class Invitation(models.Model):
     role = models.CharField(max_length=10, choices=ROLES, default="student")
     institution = models.ForeignKey(
         Institution, null=True, blank=True, on_delete=models.CASCADE
+    )
+    department = models.ForeignKey(
+        Department,
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+        help_text="Required for a Head of Department. Optional for a lecturer.",
     )
     course = models.ForeignKey(
         Course,
@@ -211,13 +250,176 @@ class Invitation(models.Model):
 
     def clean(self):
         if self.role == "admin":
-            self.institution = self.course = None
-        elif self.course_id:
+            self.institution = self.course = self.department = None
+            return
+        if self.role == "hod" and not self.department_id:
+            raise ValidationError("Choose the department this person will head.")
+        if self.department_id:
+            if self.role == "student":
+                raise ValidationError(
+                    "A student invitation does not name a department."
+                )
+            self.institution_id = self.department.institution_id
+        if self.course_id:
             if self.role != "student":
                 raise ValidationError("Only a student invitation can name a course.")
             self.institution_id = self.course.institution_id
         elif not self.institution_id:
             raise ValidationError("Choose the institution for this invitation.")
+
+
+# ---- Course tools: announcements, videos, live classes, discussions, work
+
+
+def _stored(folder, filename):
+    """A private random name for every upload. The original name is not kept."""
+    ending = filename.rsplit(".", 1)[-1].lower() if "." in filename else "bin"
+    return "%s/%s.%s" % (folder, secrets.token_hex(16), ending[:8])
+
+
+def video_file(instance, filename):
+    return _stored("videos", filename)
+
+
+def caption_file(instance, filename):
+    return _stored("captions", filename)
+
+
+def work_file(instance, filename):
+    return _stored("work", filename)
+
+
+def room():
+    return "learn-" + secrets.token_hex(10)
+
+
+class Announcement(models.Model):
+    course = models.ForeignKey(Course, on_delete=models.CASCADE)
+    author = models.ForeignKey(Person, on_delete=models.PROTECT, related_name="+")
+    title = models.CharField(max_length=150)
+    body = models.TextField(max_length=5000)
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-id"]
+
+
+class Video(models.Model):
+    course = models.ForeignKey(Course, on_delete=models.CASCADE)
+    title = models.CharField(max_length=150)
+    about = models.TextField("what the recording covers", max_length=2000, blank=True)
+    file = models.FileField(upload_to=video_file, blank=True)
+    link = models.URLField("link to the recording", max_length=500, blank=True)
+    captions = models.FileField(upload_to=caption_file, blank=True)
+    transcript = models.TextField(max_length=120000)
+    withdrawn = models.BooleanField(default=False)
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-id"]
+
+
+class LiveClass(models.Model):
+    course = models.ForeignKey(Course, on_delete=models.CASCADE)
+    title = models.CharField(max_length=150)
+    starts = models.DateTimeField()
+    minutes = models.PositiveSmallIntegerField(default=60)
+    room = models.CharField(max_length=40, unique=True, default=room)
+    link = models.URLField("other meeting link", max_length=500, blank=True)
+    notes = models.TextField(max_length=2000, blank=True)
+    cancelled = models.BooleanField(default=False)
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["starts"]
+
+    @property
+    def ends(self):
+        return self.starts + timedelta(minutes=self.minutes)
+
+    @property
+    def state(self):
+        now = timezone.now()
+        if self.cancelled:
+            return "cancelled"
+        if now < self.starts - timedelta(minutes=15):
+            return "upcoming"
+        return "open" if now <= self.ends + timedelta(minutes=30) else "ended"
+
+
+class Attendance(models.Model):
+    live = models.ForeignKey(LiveClass, on_delete=models.CASCADE)
+    student = models.ForeignKey(Person, on_delete=models.CASCADE, related_name="+")
+    present = models.BooleanField(default=False)
+    joined = models.DateTimeField(null=True, blank=True)
+    # Seen by the lecturer of the course only, never by other students.
+    reason = models.TextField(max_length=1000, blank=True)
+    reason_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["live", "student"], name="one_attendance")
+        ]
+
+
+class Topic(models.Model):
+    course = models.ForeignKey(Course, on_delete=models.CASCADE)
+    author = models.ForeignKey(Person, on_delete=models.PROTECT, related_name="+")
+    title = models.CharField(max_length=150)
+    body = models.TextField(max_length=5000)
+    pinned = models.BooleanField(default=False)
+    closed = models.BooleanField(default=False)
+    created = models.DateTimeField(auto_now_add=True)
+    active = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ["-pinned", "-active"]
+
+
+class Post(models.Model):
+    topic = models.ForeignKey(Topic, on_delete=models.CASCADE, related_name="posts")
+    author = models.ForeignKey(Person, on_delete=models.PROTECT, related_name="+")
+    body = models.TextField(max_length=5000)
+    removed = models.BooleanField(default=False)
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["id"]
+
+
+class Assignment(models.Model):
+    course = models.ForeignKey(Course, on_delete=models.CASCADE)
+    title = models.CharField(max_length=150)
+    instructions = models.TextField(max_length=10000)
+    due = models.DateTimeField()
+    points = models.PositiveSmallIntegerField("marks available", default=100)
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["due"]
+
+
+class Submission(models.Model):
+    assignment = models.ForeignKey(Assignment, on_delete=models.CASCADE)
+    student = models.ForeignKey(Person, on_delete=models.CASCADE, related_name="+")
+    text = models.TextField(max_length=30000, blank=True)
+    file = models.FileField(upload_to=work_file, blank=True)
+    filename = models.CharField(max_length=120, blank=True)
+    submitted = models.DateTimeField(default=timezone.now)
+    grade = models.DecimalField(max_digits=6, decimal_places=1, null=True, blank=True)
+    feedback = models.TextField(max_length=5000, blank=True)
+    graded_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["assignment", "student"], name="one_submission"
+            )
+        ]
+
+    @property
+    def late(self):
+        return self.submitted > self.assignment.due
 
 
 def audit(user, action, detail=""):

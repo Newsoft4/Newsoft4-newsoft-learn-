@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% block body %}
 {% if DEMO %}
-<h1>Try Newsoft Learn</h1>
+<h1>Try Learn App</h1>
 <p>Course reading, listening and private questions to lecturers, designed for blind and low-vision students.</p>
 <p>This demonstration opens a fictional class that only you can see. It is removed after 24 hours. No account or password is needed.</p>
 <form method="post" action="/demo/" class="stack demoChoice">
@@ -12,11 +12,11 @@
 <p>You can change between the two roles at any time from the bottom of each page. Ask a question as the student, then answer it as the lecturer.</p>
 {% else %}
 <h1>Sign in</h1>
-<p>Newsoft Learn is open by invitation only. If you have an invitation, open its private link to create your account, then sign in here.</p>
+<p>Learn App is open by invitation only. If you have an invitation, open its private link to create your account, then sign in here.</p>
 <form method="post" action="/login/">
 {% csrf_token %}
-{% if form.errors %}<div class="warning" role="alert">Sign-in failed. Check your username and password or contact your institution.</div>{% endif %}
-<label for="user">Username</label><input id="user" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required value="{{ form.username.value|default:'' }}">
+{% if form.errors %}<div class="warning" role="alert">Sign-in failed. Check your email address or username and your password, or contact your institution.</div>{% endif %}
+<label for="user">Email address or username</label><input id="user" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required value="{{ form.username.value|default:'' }}">
 <label for="pass">Password</label><input id="pass" type="password" name="password" autocomplete="current-password" required>
 <label class="checkline"><input type="checkbox" id="reveal" data-reveal="pass"> Show password</label>
 <input name="next" type="hidden" value="{{ next }}">

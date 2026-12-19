@@ -1,0 +1,12 @@
+{% extends 'campus/base.html' %}
+{% block title %}Live classes{% endblock %}
+{% block body %}
+<h1>Live classes</h1>
+<p>Join a live class with one button. If you cannot attend, you can tell your lecturer why, privately.</p>
+{% if teaches %}<p><a class="btn primary" href="/c/{{ course.pk }}/live/new/">Schedule a live class</a></p>{% endif %}
+<section aria-labelledby="h-coming"><h2 id="h-coming">Coming and open now</h2>
+{% if coming %}<ul class="rows">{% for x in coming %}<li><a href="/c/{{ course.pk }}/live/{{ x.pk }}/">{{ x.title }}</a>{% if x.state == "open" %} <strong class="pill">Open now</strong>{% endif %}<br><span class="meta">{{ x.starts|date:"l j F Y, g:i A" }} WAT, {{ x.minutes }} minutes</span></li>{% endfor %}</ul>
+{% else %}<p>No live class is scheduled.</p>{% endif %}</section>
+{% if past %}<section aria-labelledby="h-past"><h2 id="h-past">Past classes</h2>
+<ul class="rows">{% for x in past %}<li><a href="/c/{{ course.pk }}/live/{{ x.pk }}/">{{ x.title }}</a>{% if x.cancelled %} <span class="pill">Cancelled</span>{% endif %}<br><span class="meta">{{ x.starts|date:"l j F Y, g:i A" }} WAT</span></li>{% endfor %}</ul></section>{% endif %}
+{% endblock %}

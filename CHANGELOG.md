@@ -1,5 +1,20 @@
 # Changelog
 
+## 2.0.0 · 20 December 2026: Learn App
+
+- Renamed to **Learn App**, served only at `https://learn.new-soft-group.net`, enquiries to enquiry@new-soft-group.net.
+- **Roles.** New Head of Department role and departments. Administrators invite Heads of Department and other administrators; Heads of Department invite lecturers one at a time or by uploading the full list; lecturers invite students. The first administrator invitation is tied to info.ntt@proton.me.
+- **Sign in with email address** or username.
+- **Course pages** in the style of a learning management system: overview and announcements, readings, recordings, live classes, discussions, assignments and grades.
+- **Recordings.** Video or audio upload (with captions file) or a link, always with a transcript or description. Files are private and streamed with seeking.
+- **Live classes.** One-button join into a private room on a Jitsi-compatible server (kMeet by default), or another meeting link.
+- **Attendance.** Recorded on joining, correctable by the lecturer, downloadable as CSV. A student can give a reason for absence that only the lecturer can read.
+- **Assignments and grades.** Text, document, braille or audio answers; marks and feedback; a private grades page for each student; gradebook and CSV for the lecturer.
+- **Discussions** for each course, moderated by the lecturer.
+- **Accessibility.** All new pages are plain server-rendered HTML that works without scripting, with an Accessibility page for text size, contrast, dark theme and spacing.
+- Installable on iPhone, Android and computers, with instructions at `/install/`.
+- Personal data download now includes discussion posts, assignments, marks and attendance.
+
 ## 1.4.0 · 20 December 2026
 
 - Bluehost hosting: `deploy/install-bluehost.sh` installs on a cPanel and WHM server with root access and connects only the `learn.newsoftplc.net` site to the application through Apache.

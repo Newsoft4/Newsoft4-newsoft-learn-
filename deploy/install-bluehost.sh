@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Install or update Newsoft Learn on a Bluehost VPS or dedicated server
-# (cPanel and WHM, root access), served only at https://www.learn.newsoftplc.net.
+# Install or update Learn App on a Bluehost VPS or dedicated server
+# (cPanel and WHM, root access), served only at https://learn.new-soft-group.net.
 #
-# Before running: in cPanel create the subdomain learn.newsoftplc.net.
+# Before running: in cPanel create the subdomain learn.new-soft-group.net.
 # Then sign in over SSH as root and run:
 #
 #   curl -fsSL https://raw.githubusercontent.com/Newsoft4/Newsoft4-newsoft-learn-/main/deploy/install-bluehost.sh | bash
@@ -12,14 +12,16 @@
 # What it changes on the server, and nothing else:
 #   /srv/newsoft-learn                      the application, owned by a new "learn" user
 #   newsoft-learn.service                   the application on 127.0.0.1:8017
-#   two Apache include files                for the learn.newsoftplc.net site only
+#   two Apache include files                for the learn.new-soft-group.net site only
 #   /etc/cron.d/newsoft-learn               a nightly database backup
+# Uploaded recordings and student work are kept in /srv/newsoft-learn/data/media.
 # Other sites on the server are not touched. If the Apache check fails, the two
 # include files are removed again before the script stops.
 set -euo pipefail
 
-HOST="www.learn.newsoftplc.net"
-SUB="learn.newsoftplc.net"
+HOST="learn.new-soft-group.net"
+SUB="learn.new-soft-group.net"
+ALIAS="www.learn.new-soft-group.net"
 REPO="https://github.com/Newsoft4/Newsoft4-newsoft-learn-"
 DIR="/srv/newsoft-learn"
 PORT="${LEARN_PORT:-8017}"
@@ -95,7 +97,7 @@ runuser -u learn -- bash -c "cd '$DIR' && source .venv/bin/activate && SKIP_FIRS
 say "Starting the service"
 cat > /etc/systemd/system/newsoft-learn.service <<UNIT
 [Unit]
-Description=Newsoft Learn
+Description=Learn App
 After=network.target
 
 [Service]
@@ -125,7 +127,7 @@ done
 [ "$ok" = "1" ] || stop "The application did not start. Read: journalctl -u newsoft-learn -n 50"
 
 cat > /etc/cron.d/newsoft-learn <<CRON
-# Nightly copy of the Newsoft Learn database, newest 14 kept.
+# Nightly copy of the Learn App database, newest 14 kept.
 15 2 * * * learn cd $DIR && .venv/bin/python manage.py backup >/dev/null 2>&1
 CRON
 chmod 644 /etc/cron.d/newsoft-learn
@@ -138,13 +140,13 @@ for kind in std ssl; do
   scheme="http"
   [ "$kind" = "ssl" ] && scheme="https"
   cat > "$folder/newsoft-learn.conf" <<CONF
-# Newsoft Learn: pass this site to the application on 127.0.0.1:$PORT.
+# Learn App: pass this site to the application on 127.0.0.1:$PORT.
 # Written by deploy/install-bluehost.sh. Delete this file and run
 # $CP/scripts/rebuildhttpdconf to undo.
 <IfModule mod_proxy.c>
   ProxyPreserveHost On
   ProxyPass /.well-known/ !
-  ProxyPass / http://127.0.0.1:$PORT/ timeout=65
+  ProxyPass / http://127.0.0.1:$PORT/ timeout=900
   ProxyPassReverse / http://127.0.0.1:$PORT/
   RequestHeader set X-Forwarded-Proto "$scheme"
 </IfModule>
@@ -157,19 +159,17 @@ undo() {
 }
 if ! "$CP/scripts/rebuildhttpdconf" || ! "$HTTPD" -t; then
   undo
-  stop "Apache rejected the new settings, so they were removed. Other sites are unchanged. Send the lines above to Newsoft engineering."
+  stop "Apache rejected the new settings, so they were removed. Other sites are unchanged. Send the lines above to enquiry@new-soft-group.net."
 fi
 "$CP/scripts/restartsrv_httpd" || { undo; "$CP/scripts/restartsrv_httpd" || true; stop "Apache did not restart with the new settings, so they were removed."; }
 
 say "Requesting the HTTPS certificate through AutoSSL"
-"$CP/bin/autossl_check" --user="$OWNER" >/dev/null 2>&1 || echo "AutoSSL did not run. In cPanel open SSL/TLS Status and run AutoSSL for $SUB and $HOST."
+"$CP/bin/autossl_check" --user="$OWNER" >/dev/null 2>&1 || echo "AutoSSL did not run. In cPanel open SSL/TLS Status and run AutoSSL for $HOST and $ALIAS."
 
 say "Checks"
-grep -q "www.$SUB" "/var/cpanel/userdata/$OWNER/$SUB" \
-  || echo "WARNING: cPanel does not list $HOST as an alias of $SUB. Add it, because the platform answers at $HOST only."
-for name in "$HOST" "$SUB"; do
+for name in "$HOST" "$ALIAS"; do
   getent ahostsv4 "$name" >/dev/null 2>&1 \
-    || echo "WARNING: $name does not resolve yet. Add an A record for it in the newsoftplc.net DNS zone, pointing to this server."
+    || echo "WARNING: $name does not resolve yet. Add an A record for it in the new-soft-group.net DNS zone, pointing to this server."
 done
 code="$(curl -sk -o /dev/null -w '%{http_code}' --resolve "$HOST:443:127.0.0.1" "https://$HOST/health/" || true)"
 if [ "$code" = "200" ]; then

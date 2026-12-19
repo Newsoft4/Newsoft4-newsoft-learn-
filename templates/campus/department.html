@@ -1,0 +1,43 @@
+{% extends 'campus/base.html' %}
+{% block title %}{{ department.name }}{% endblock %}
+{% block body %}
+<h1>{{ department.name }}</h1>
+<p>You are the Head of Department. Invite your lecturers here. Each lecturer then creates courses and invites their own students.</p>
+
+{% if made %}<section class="card" aria-labelledby="h-made" tabindex="-1" data-focus><h2 id="h-made">{{ made|length }} invitation{{ made|length|pluralize }} created</h2>
+<p><strong>Copy the links now. They are shown once.</strong> Each link works once and expires after 14 days. {% if mail %}Invitations were also emailed where shown.{% else %}Send each lecturer their own link privately.{% endif %}</p>
+<div class="scroll" role="region" aria-label="New invitations" tabindex="0"><table><caption class="sr">New invitations</caption>
+<thead><tr><th scope="col">Lecturer</th><th scope="col">Email</th><th scope="col">Private link</th>{% if mail %}<th scope="col">Emailed</th>{% endif %}</tr></thead>
+<tbody>{% for i, link, sent in made %}<tr><th scope="row">{{ i.name }}</th><td>{{ i.email }}</td><td><code class="linkbox">{{ link }}</code></td>{% if mail %}<td>{% if sent %}Yes{% else %}No{% endif %}</td>{% endif %}</tr>{% endfor %}</tbody></table></div>
+<label for="copyall">All new invitations, ready to copy</label>
+<textarea id="copyall" rows="5" readonly>{{ copy }}</textarea></section>{% endif %}
+{% if skipped %}<section class="card" aria-labelledby="h-skip"><h2 id="h-skip">{{ skipped|length }} line{{ skipped|length|pluralize }} skipped</h2>
+<ul>{% for number, line, why in skipped %}<li>Line {{ number }}: “{{ line }}”: {{ why }}.</li>{% endfor %}</ul></section>{% endif %}
+
+<section aria-labelledby="h-one"><h2 id="h-one">Invite one lecturer</h2>
+<form method="post" class="card formcard">{% csrf_token %}<input type="hidden" name="do" value="one">{% include 'campus/_form.html' with form=one %}
+<p><button class="primary">Create invitation</button></p></form></section>
+
+<section aria-labelledby="h-many"><h2 id="h-many">Upload the full list of lecturers</h2>
+<p>Invite the whole department at once, up to 300 lecturers. People who already have an account or a waiting invitation are skipped.</p>
+<form method="post" enctype="multipart/form-data" class="card formcard">{% csrf_token %}<input type="hidden" name="do" value="many">{% include 'campus/_form.html' with form=many %}
+<p><button class="primary">Create invitations for the list</button></p></form></section>
+
+<section aria-labelledby="h-wait"><h2 id="h-wait">Waiting invitations</h2>
+{% if waiting %}<ul class="rows">{% for i in waiting %}<li>{{ i.name }} ({{ i.email }}), expires {{ i.expires|date:"j F Y" }}
+<form method="post">{% csrf_token %}<input type="hidden" name="do" value="cancel"><input type="hidden" name="invitation" value="{{ i.pk }}"><button>Cancel invitation<span class="sr"> for {{ i.name }}</span></button></form></li>{% endfor %}</ul>
+{% else %}<p>No invitation is waiting.</p>{% endif %}</section>
+
+<section aria-labelledby="h-lect"><h2 id="h-lect">Lecturers in the department</h2>
+{% if lecturers %}<div class="scroll" role="region" aria-label="Lecturers table" tabindex="0"><table><caption class="sr">Lecturers in {{ department.name }}</caption>
+<thead><tr><th scope="col">Lecturer</th><th scope="col">Email</th><th scope="col">Courses</th><th scope="col">Account</th></tr></thead>
+<tbody>{% for p in lecturers %}<tr><th scope="row">{{ p.label }}</th><td>{{ p.email }}</td><td>{{ p.teaches }}</td><td>{% if p.is_active %}Active{% else %}Deactivated{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+{% else %}<p>No lecturer has accepted an invitation yet.</p>{% endif %}</section>
+
+<section aria-labelledby="h-courses"><h2 id="h-courses">Courses in the department</h2>
+{% if courses %}<div class="scroll" role="region" aria-label="Courses table" tabindex="0"><table><caption class="sr">Courses in {{ department.name }}</caption>
+<thead><tr><th scope="col">Course</th><th scope="col">Lecturer</th><th scope="col">Students</th></tr></thead>
+<tbody>{% for c in courses %}<tr><th scope="row">{{ c.code }}: {{ c.title }}</th><td>{{ c.lecturer.label }}</td><td>{{ c.size }}</td></tr>{% endfor %}</tbody></table></div>
+{% else %}<p>No course has been created yet.</p>{% endif %}
+<p class="meta">You see course names and numbers only. Course content, marks and messages stay between each lecturer and their students.</p></section>
+{% endblock %}

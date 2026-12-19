@@ -10,17 +10,39 @@ class Headers:
 
     def __call__(self, request):
         request.get_host()
-        if int(request.META.get("CONTENT_LENGTH") or 0) > 5500000:
-            return HttpResponse("The upload exceeds the 5 MB limit.", status=413)
+        size = int(request.META.get("CONTENT_LENGTH") or 0)
+        limit = 5.5
+        if request.path.endswith("/videos/new/"):
+            limit = settings.VIDEO_MAX_MB + 2
+        elif "/assignments/" in request.path:
+            limit = settings.WORK_MAX_MB + 2
+        if size > limit * 1000000:
+            return HttpResponse(
+                "The upload is too large. The limit here is %d MB." % limit,
+                status=413,
+                content_type="text/plain",
+            )
         response = self.get_response(request)
         response["Cache-Control"] = "private, no-store"
-        response["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+        room = (
+            ' "https://%s"' % settings.LIVE_SERVER
+            if settings.LIVE_EMBED and "/live/" in request.path
+            else ""
+        )
+        response["Permissions-Policy"] = (
+            "camera=(self%s), microphone=(self%s), display-capture=(self%s), "
+            "geolocation=()" % (room, room, room)
+            if room
+            else "camera=(), microphone=(), geolocation=()"
+        )
         # The API serves this site only: other origins may not read or embed it.
         response["Cross-Origin-Resource-Policy"] = "same-origin"
         if not request.path.startswith("/admin/"):
             response["Content-Security-Policy"] = (
                 "default-src 'self'; style-src 'self'; script-src 'self'; "
-                "img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
+                "img-src 'self' data:; media-src 'self'; object-src 'none'; "
+                "base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
+                + ("; frame-src https://%s" % settings.LIVE_SERVER if room else "")
             )
         return response
 
@@ -63,4 +85,8 @@ class FirstPassword:
 
 
 def site(request):
-    return {"DEMO": settings.DEMO, "CONTACT": settings.CONTACT}
+    return {
+        "DEMO": settings.DEMO,
+        "CONTACT": settings.CONTACT,
+        "LIVE_SERVER": settings.LIVE_SERVER,
+    }

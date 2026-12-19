@@ -4,16 +4,29 @@ from django.contrib.auth.admin import UserAdmin
 from django.contrib import messages
 from django.utils.html import format_html
 
-from .models import AuditEvent, Course, Institution, Invitation, Person, audit
+from .models import (
+    AuditEvent,
+    Department,
+    Course,
+    Institution,
+    Invitation,
+    Person,
+    audit,
+)
 
-admin.site.site_header = "Newsoft Learn administration"
+admin.site.site_header = "Learn App administration"
+admin.site.site_title = "Learn App"
+admin.site.index_title = "Institutions, departments, people and invitations"
 admin.site.register(Institution)
 
 
 @admin.register(Person)
 class Accounts(UserAdmin):
     fieldsets = UserAdmin.fieldsets + (
-        ("Learning access", {"fields": ("institution", "role", "must_change")}),
+        (
+            "Learning access",
+            {"fields": ("institution", "department", "role", "must_change")},
+        ),
     )
     add_fieldsets = UserAdmin.add_fieldsets + (
         (
@@ -87,7 +100,7 @@ class Invitations(admin.ModelAdmin):
 
     list_display = ["__str__", "role", "institution", "course", "state", "expires"]
     list_filter = ["role", "institution"]
-    fields = ["role", "institution", "course", "name", "email"]
+    fields = ["role", "institution", "department", "course", "name", "email"]
     actions = ["cancel"]
 
     def has_change_permission(self, request, obj=None):
@@ -99,6 +112,7 @@ class Invitations(admin.ModelAdmin):
         invite, token = Invitation.issue(
             role=obj.role,
             institution=obj.institution,
+            department=obj.department,
             course=obj.course,
             name=obj.name,
             email=obj.email,
@@ -122,3 +136,12 @@ class Invitations(admin.ModelAdmin):
     @admin.action(description="Cancel selected invitations")
     def cancel(self, request, queryset):
         queryset.filter(used_at=None).update(revoked=True)
+
+
+@admin.register(Department)
+class Departments(admin.ModelAdmin):
+    """Add a department, then invite its Head of Department under Invitations."""
+
+    list_display = ["name", "institution"]
+    list_filter = ["institution"]
+    search_fields = ["name"]

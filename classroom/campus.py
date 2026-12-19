@@ -1,0 +1,1252 @@
+"""Course tools and the Head of Department pages.
+
+Every page here is plain server-rendered HTML with ordinary forms, so it works
+with a screen reader, a keyboard, a braille display or a low-data connection,
+with or without scripting. Access is decided on every request from the
+signed-in person's role, institution and course membership.
+"""
+
+import csv
+import io
+import json
+import re
+from datetime import datetime, timedelta
+from decimal import Decimal
+from functools import wraps
+from pathlib import Path
+from urllib.parse import quote
+
+from django import forms
+from django.conf import settings
+from django.contrib import messages
+from django.contrib.auth.backends import ModelBackend
+from django.contrib.auth.decorators import login_required
+from django.core.exceptions import ValidationError
+from django.core.validators import validate_email
+from django.db import transaction
+from django.db.models import Count, Q
+from django.http import FileResponse, Http404, HttpResponse, StreamingHttpResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
+from django.views.decorators.http import require_http_methods, require_POST
+
+from .models import (
+    Announcement,
+    Assignment,
+    Attendance,
+    Course,
+    Invitation,
+    LiveClass,
+    Person,
+    Post,
+    Submission,
+    Topic,
+    Video,
+    audit,
+)
+
+
+class EmailSignIn(ModelBackend):
+    """Let a person sign in with the email address on their account."""
+
+    def authenticate(self, request, username=None, password=None, **kwargs):
+        if not username or "@" not in username or password is None:
+            return None
+        found = list(
+            Person.objects.filter(email__iexact=username.strip(), is_active=True)[:2]
+        )
+        if len(found) != 1:
+            Person().set_password(password)  # Spend the same time either way.
+            return None
+        person = found[0]
+        if person.check_password(password) and self.user_can_authenticate(person):
+            return person
+        return None
+
+
+# ---------------------------------------------------------------- helpers
+
+
+def member(view):
+    """Signed-in lecturers and students only."""
+
+    @wraps(view)
+    @login_required
+    def inner(request, *args, **kwargs):
+        u = request.user
+        if u.is_superuser:
+            return redirect("/admin/")
+        if not u.institution_id:
+            raise Http404
+        if u.role == "hod":
+            return redirect("/department/")
+        return view(request, *args, **kwargs)
+
+    return inner
+
+
+def course_of(request, pk):
+    from .views import courses
+
+    c = get_object_or_404(courses(request.user), pk=pk)
+    return c, c.lecturer_id == request.user.id
+
+
+def page(request, name, c, tab, teaches, **more):
+    return render(
+        request,
+        "campus/%s.html" % name,
+        dict(course=c, tab=tab, teaches=teaches, **more),
+    )
+
+
+def slow(request, action):
+    from .views import SLOW, throttled
+
+    if throttled(request.user, action):
+        messages.error(request, SLOW)
+        return True
+    return False
+
+
+def lecturer_only(teaches):
+    if not teaches:
+        raise Http404
+
+
+KINDS = {
+    "mp4": "video/mp4",
+    "m4v": "video/mp4",
+    "webm": "video/webm",
+    "mp3": "audio/mpeg",
+    "m4a": "audio/mp4",
+    "ogg": "audio/ogg",
+    "wav": "audio/wav",
+    "vtt": "text/vtt",
+}
+RECORDINGS = ("mp4", "m4v", "webm", "mp3", "m4a", "ogg", "wav")
+WORK = (
+    "pdf doc docx odt rtf txt md ppt pptx xls xlsx csv zip jpg jpeg png "
+    "mp3 m4a wav brf"
+).split()
+
+
+def ending(upload):
+    name = getattr(upload, "name", "") or ""
+    return name.rsplit(".", 1)[-1].lower() if "." in name else ""
+
+
+def stream(request, field, download=""):
+    """Send a stored file, honouring byte ranges so that recordings can seek."""
+    try:
+        path = Path(field.path)
+        size = path.stat().st_size
+    except (ValueError, OSError):
+        raise Http404
+    kind = KINDS.get(path.suffix[1:].lower(), "application/octet-stream")
+    wanted = re.fullmatch(
+        r"bytes=(\d*)-(\d*)", request.headers.get("Range", "").strip()
+    )
+    if wanted and (wanted.group(1) or wanted.group(2)):
+        first, last = wanted.groups()
+        if first:
+            start = int(first)
+            end = min(int(last), size - 1) if last else size - 1
+        else:
+            start, end = max(size - int(last), 0), size - 1
+        if start >= size or start > end:
+            response = HttpResponse(status=416)
+            response["Content-Range"] = "bytes */%d" % size
+            return response
+
+        def part(left=end - start + 1):
+            with open(path, "rb") as f:
+                f.seek(start)
+                while left > 0:
+                    block = f.read(min(262144, left))
+                    if not block:
+                        break
+                    left -= len(block)
+                    yield block
+
+        response = StreamingHttpResponse(part(), status=206, content_type=kind)
+        response["Content-Range"] = "bytes %d-%d/%d" % (start, end, size)
+        response["Content-Length"] = str(end - start + 1)
+    else:
+        response = FileResponse(open(path, "rb"), content_type=kind)
+    response["Accept-Ranges"] = "bytes"
+    response["X-Content-Type-Options"] = "nosniff"
+    if download:
+        safe = re.sub(r"[^A-Za-z0-9._ -]", "", download)[:100] or "file"
+        response["Content-Disposition"] = 'attachment; filename="%s"' % safe
+    return response
+
+
+# ------------------------------------------------------------------ forms
+
+
+class Plain(forms.Form):
+    """Shared look: every field gets a visible label and a full-width control."""
+
+    required_css_class = "needed"
+
+    def __init__(self, *args, **kwargs):
+        kwargs.setdefault("label_suffix", "")
+        super().__init__(*args, **kwargs)
+        for name, field in self.fields.items():
+            if field.label is None:
+                field.label = name.replace("_", " ").capitalize()
+            if not field.required and not isinstance(field, forms.BooleanField):
+                field.label = "%s (optional)" % field.label
+
+
+class When(Plain):
+    """A date and a time as two simple fields, which screen readers handle well."""
+
+    date = forms.DateField(
+        label="Date", widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
+    )
+    time = forms.TimeField(
+        label="Time (West Africa Time)",
+        widget=forms.TimeInput(attrs={"type": "time"}, format="%H:%M"),
+    )
+
+    def moment(self, data):
+        if data.get("date") and data.get("time"):
+            return timezone.make_aware(datetime.combine(data["date"], data["time"]))
+        return None
+
+
+class AnnouncementForm(Plain):
+    title = forms.CharField(max_length=150)
+    body = forms.CharField(
+        label="Announcement", max_length=5000, widget=forms.Textarea(attrs={"rows": 6})
+    )
+
+
+class VideoForm(Plain):
+    title = forms.CharField(max_length=150)
+    about = forms.CharField(
+        label="What the recording covers",
+        max_length=2000,
+        required=False,
+        widget=forms.Textarea(attrs={"rows": 3}),
+    )
+    file = forms.FileField(
+        label="Recording file",
+        required=False,
+        help_text="Video: MP4 or WebM. Audio: MP3, M4A, OGG or WAV.",
+    )
+    link = forms.URLField(
+        label="Or a link to the recording",
+        max_length=500,
+        required=False,
+        assume_scheme="https",
+        help_text="For example a YouTube or Vimeo address. It opens in a new tab.",
+    )
+    captions = forms.FileField(
+        label="Captions file",
+        required=False,
+        help_text="A WebVTT (.vtt) file, shown as captions on an uploaded video.",
+    )
+    transcript = forms.CharField(
+        label="Transcript or full description",
+        max_length=120000,
+        widget=forms.Textarea(attrs={"rows": 10}),
+        help_text=(
+            "Required. Write what is said, and describe what is shown and not "
+            "said. Students who cannot see or hear the recording rely on this."
+        ),
+    )
+
+    def clean(self):
+        data = super().clean()
+        upload, link = data.get("file"), data.get("link")
+        if bool(upload) == bool(link):
+            raise ValidationError("Give either a recording file or a link, not both.")
+        if link and not link.startswith("https://"):
+            self.add_error("link", "Use a link that starts with https://")
+        if upload:
+            if ending(upload) not in RECORDINGS:
+                self.add_error("file", "Use an MP4, WebM, MP3, M4A, OGG or WAV file.")
+            elif upload.size > settings.VIDEO_MAX_MB * 1000000:
+                self.add_error(
+                    "file",
+                    "The file is larger than %d MB. Give a link instead."
+                    % settings.VIDEO_MAX_MB,
+                )
+        captions = data.get("captions")
+        if captions and (ending(captions) != "vtt" or captions.size > 1000000):
+            self.add_error("captions", "Use a WebVTT (.vtt) file smaller than 1 MB.")
+        return data
+
+
+class LiveForm(When):
+    title = forms.CharField(max_length=150)
+    minutes = forms.TypedChoiceField(
+        label="Length",
+        coerce=int,
+        initial=60,
+        choices=[(n, "%d minutes" % n) for n in (30, 45, 60, 90, 120, 180)],
+    )
+    link = forms.URLField(
+        label="Use another meeting link",
+        max_length=500,
+        required=False,
+        assume_scheme="https",
+        help_text=(
+            "Leave empty to use the built-in live room. Fill in only to hold "
+            "the class on Zoom, Google Meet or Microsoft Teams."
+        ),
+    )
+    notes = forms.CharField(
+        label="Notes for students",
+        max_length=2000,
+        required=False,
+        widget=forms.Textarea(attrs={"rows": 3}),
+    )
+    field_order = ["title", "date", "time", "minutes", "notes", "link"]
+
+    def clean(self):
+        data = super().clean()
+        data["starts"] = self.moment(data)
+        if data["starts"] and data["starts"] < timezone.now() - timedelta(hours=1):
+            raise ValidationError("Choose a date and time that has not passed.")
+        if data.get("link") and not data["link"].startswith("https://"):
+            self.add_error("link", "Use a link that starts with https://")
+        return data
+
+
+class TopicForm(Plain):
+    title = forms.CharField(label="Topic", max_length=150)
+    body = forms.CharField(
+        label="Your message", max_length=5000, widget=forms.Textarea(attrs={"rows": 5})
+    )
+
+
+class PostForm(Plain):
+    body = forms.CharField(
+        label="Your reply", max_length=5000, widget=forms.Textarea(attrs={"rows": 4})
+    )
+
+
+class AssignmentForm(When):
+    title = forms.CharField(max_length=150)
+    instructions = forms.CharField(
+        max_length=10000, widget=forms.Textarea(attrs={"rows": 8})
+    )
+    points = forms.IntegerField(
+        label="Marks available", min_value=1, max_value=1000, initial=100
+    )
+    field_order = ["title", "instructions", "date", "time", "points"]
+
+    def clean(self):
+        data = super().clean()
+        data["due"] = self.moment(data)
+        return data
+
+
+class SubmissionForm(Plain):
+    text = forms.CharField(
+        label="Your answer",
+        max_length=30000,
+        required=False,
+        widget=forms.Textarea(attrs={"rows": 10}),
+    )
+    file = forms.FileField(
+        label="Or attach a file",
+        required=False,
+        help_text=(
+            "Documents, slides, spreadsheets, images, braille (.brf) or an "
+            "audio answer (MP3, M4A, WAV)."
+        ),
+    )
+
+    def __init__(self, *args, has_file=False, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.has_file = has_file
+
+    def clean(self):
+        data = super().clean()
+        upload = data.get("file")
+        if not (data.get("text") or "").strip() and not upload and not self.has_file:
+            raise ValidationError("Write an answer or attach a file.")
+        if upload:
+            if ending(upload) not in WORK:
+                self.add_error("file", "This kind of file is not accepted.")
+            elif upload.size > settings.WORK_MAX_MB * 1000000:
+                self.add_error(
+                    "file", "The file is larger than %d MB." % settings.WORK_MAX_MB
+                )
+        return data
+
+
+class GradeForm(Plain):
+    grade = forms.DecimalField(
+        label="Mark", max_digits=6, decimal_places=1, min_value=0
+    )
+    feedback = forms.CharField(
+        max_length=5000, required=False, widget=forms.Textarea(attrs={"rows": 3})
+    )
+
+    def __init__(self, *args, points=100, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.points = points
+        self.fields["grade"].label = "Mark out of %d" % points
+
+    def clean_grade(self):
+        grade = self.cleaned_data["grade"]
+        if grade > self.points:
+            raise ValidationError("The mark cannot be more than %d." % self.points)
+        return grade
+
+
+class ReasonForm(Plain):
+    reason = forms.CharField(
+        label="Reason for absence",
+        max_length=1000,
+        widget=forms.Textarea(attrs={"rows": 3}),
+        help_text="Only your lecturer can read this. Other students cannot.",
+    )
+
+
+class InviteForm(Plain):
+    name = forms.CharField(label="Lecturer's full name", max_length=120)
+    email = forms.EmailField(label="Lecturer's email address", max_length=254)
+
+
+class BulkForm(Plain):
+    people = forms.CharField(
+        label="List of lecturers",
+        required=False,
+        max_length=60000,
+        widget=forms.Textarea(attrs={"rows": 8}),
+        help_text="One lecturer on each line: full name, then a comma, then the email address.",
+    )
+    file = forms.FileField(
+        label="Or upload the list",
+        required=False,
+        help_text="A CSV or text file with a name and an email address on each line.",
+    )
+
+    def clean(self):
+        data = super().clean()
+        text = data.get("people") or ""
+        upload = data.get("file")
+        if upload:
+            if upload.size > 300000:
+                raise ValidationError("The file is larger than 300 KB.")
+            text += "\n" + upload.read().decode("utf-8-sig", errors="replace")
+        if not text.strip():
+            raise ValidationError("Type the list or upload a file.")
+        data["rows"] = text.splitlines()
+        return data
+
+
+# --------------------------------------------------------------- courses
+
+
+@member
+def course_list(request):
+    from .views import courses
+
+    return render(
+        request,
+        "campus/courses.html",
+        {
+            "courses": courses(request.user)
+            .annotate(size=Count("students"))
+            .order_by("code"),
+            "teacher": request.user.role == "lecturer",
+            "tab": "courses",
+        },
+    )
+
+
+@member
+def course_home(request, pk):
+    c, teaches = course_of(request, pk)
+    u = request.user
+    now = timezone.now()
+    live = [
+        x
+        for x in LiveClass.objects.filter(
+            course=c, cancelled=False, starts__gte=now - timedelta(hours=4)
+        )[:6]
+        if x.state != "ended"
+    ][:3]
+    work = Assignment.objects.filter(course=c)
+    if not teaches:
+        work = work.exclude(submission__student=u).filter(
+            due__gte=now - timedelta(days=14)
+        )
+    return page(
+        request,
+        "home",
+        c,
+        "home",
+        teaches,
+        announcements=Announcement.objects.filter(course=c).select_related("author")[
+            :5
+        ],
+        live=live,
+        work=work[:5],
+        students=c.students.count() if teaches else None,
+    )
+
+
+@member
+@require_http_methods(["GET", "POST"])
+def announce(request, pk):
+    c, teaches = course_of(request, pk)
+    lecturer_only(teaches)
+    form = AnnouncementForm(request.POST or None)
+    if request.method == "POST" and form.is_valid() and not slow(request, "post"):
+        Announcement.objects.create(course=c, author=request.user, **form.cleaned_data)
+        audit(request.user, "announcement_posted", c.code)
+        messages.success(request, "Announcement posted.")
+        return redirect("/c/%d/" % c.pk)
+    return page(
+        request,
+        "form",
+        c,
+        "home",
+        teaches,
+        form=form,
+        heading="New announcement",
+        action="Post announcement",
+        back="/c/%d/" % c.pk,
+    )
+
+
+@member
+@require_POST
+def announce_remove(request, pk, item):
+    c, teaches = course_of(request, pk)
+    lecturer_only(teaches)
+    get_object_or_404(Announcement, pk=item, course=c).delete()
+    messages.success(request, "Announcement removed.")
+    return redirect("/c/%d/" % c.pk)
+
+
+@member
+def readings(request, pk):
+    from .views import materials
+
+    c, teaches = course_of(request, pk)
+    return page(
+        request,
+        "readings",
+        c,
+        "readings",
+        teaches,
+        books=materials(request.user).filter(course=c).defer("sections"),
+    )
+
+
+# ---------------------------------------------------------------- videos
+
+
+def videos_of(c, teaches):
+    found = Video.objects.filter(course=c)
+    return found if teaches else found.filter(withdrawn=False)
+
+
+@member
+def videos(request, pk):
+    c, teaches = course_of(request, pk)
+    return page(request, "videos", c, "videos", teaches, videos=videos_of(c, teaches))
+
+
+@member
+@require_http_methods(["GET", "POST"])
+def video_new(request, pk):
+    c, teaches = course_of(request, pk)
+    lecturer_only(teaches)
+    form = VideoForm(request.POST or None, request.FILES or None)
+    if request.method == "POST" and form.is_valid() and not slow(request, "upload"):
+        d = form.cleaned_data
+        v = Video.objects.create(
+            course=c,
+            title=d["title"],
+            about=d["about"],
+            link=d["link"] or "",
+            transcript=d["transcript"],
+            file=d["file"] or "",
+            captions=d["captions"] or "",
+        )
+        audit(request.user, "recording_added", d["title"])
+        messages.success(request, "Recording added.")
+        return redirect("/c/%d/videos/%d/" % (c.pk, v.pk))
+    return page(
+        request,
+        "form",
+        c,
+        "videos",
+        teaches,
+        form=form,
+        heading="Add a recording",
+        action="Add recording",
+        back="/c/%d/videos/" % c.pk,
+        files=True,
+        note=(
+            "Add a video or audio recording for this course. Uploads may be up "
+            "to %d MB. For longer recordings, give a link." % settings.VIDEO_MAX_MB
+        ),
+    )
+
+
+@member
+@require_http_methods(["GET", "POST"])
+def video(request, pk, item):
+    c, teaches = course_of(request, pk)
+    v = get_object_or_404(videos_of(c, teaches), pk=item)
+    if request.method == "POST":
+        lecturer_only(teaches)
+        v.withdrawn = not v.withdrawn
+        v.save(update_fields=["withdrawn"])
+        messages.success(
+            request,
+            "Recording hidden from students." if v.withdrawn else "Recording restored.",
+        )
+        return redirect("/c/%d/videos/%d/" % (c.pk, v.pk))
+    return page(
+        request,
+        "video",
+        c,
+        "videos",
+        teaches,
+        video=v,
+        sound=bool(v.file)
+        and Path(v.file.name).suffix[1:] in ("mp3", "m4a", "ogg", "wav"),
+    )
+
+
+@member
+def video_file(request, pk, item, what):
+    c, teaches = course_of(request, pk)
+    v = get_object_or_404(videos_of(c, teaches), pk=item)
+    field = v.captions if what == "captions" else v.file
+    if not field:
+        raise Http404
+    return stream(request, field)
+
+
+# ------------------------------------------------------------ live classes
+
+
+def room_address(live, person, teaches):
+    if live.link:
+        return live.link
+    options = [
+        "userInfo.displayName=" + quote(json.dumps(person.label)),
+        "config.subject=" + quote(json.dumps(live.title)),
+    ]
+    if not teaches:
+        options += [
+            "config.startWithAudioMuted=true",
+            "config.startWithVideoMuted=true",
+        ]
+    return "https://%s/%s#%s" % (settings.LIVE_SERVER, live.room, "&".join(options))
+
+
+@member
+def live_list(request, pk):
+    c, teaches = course_of(request, pk)
+    classes = list(LiveClass.objects.filter(course=c))
+    return page(
+        request,
+        "live_list",
+        c,
+        "live",
+        teaches,
+        coming=[x for x in classes if x.state in ("upcoming", "open")],
+        past=[x for x in reversed(classes) if x.state in ("ended", "cancelled")][:30],
+    )
+
+
+@member
+@require_http_methods(["GET", "POST"])
+def live_new(request, pk):
+    c, teaches = course_of(request, pk)
+    lecturer_only(teaches)
+    form = LiveForm(request.POST or None)
+    if request.method == "POST" and form.is_valid() and not slow(request, "post"):
+        d = form.cleaned_data
+        live = LiveClass.objects.create(
+            course=c,
+            title=d["title"],
+            starts=d["starts"],
+            minutes=d["minutes"],
+            link=d["link"] or "",
+            notes=d["notes"],
+        )
+        audit(request.user, "live_class_scheduled", c.code)
+        messages.success(request, "Live class scheduled.")
+        return redirect("/c/%d/live/%d/" % (c.pk, live.pk))
+    return page(
+        request,
+        "form",
+        c,
+        "live",
+        teaches,
+        form=form,
+        heading="Schedule a live class",
+        action="Schedule class",
+        back="/c/%d/live/" % c.pk,
+        note=(
+            "Students see the class in this course and join with one button. "
+            "The app creates a private live room for you."
+        ),
+    )
+
+
+@member
+@require_http_methods(["GET", "POST"])
+def live(request, pk, item):
+    c, teaches = course_of(request, pk)
+    u = request.user
+    lv = get_object_or_404(LiveClass, pk=item, course=c)
+    here = "/c/%d/live/%d/" % (c.pk, lv.pk)
+    mine = None if teaches else Attendance.objects.filter(live=lv, student=u).first()
+    form = ReasonForm(initial={"reason": mine.reason if mine else ""})
+    if request.method == "POST":
+        do = request.POST.get("do")
+        if (
+            do == "join"
+            and lv.state == "open"
+            or (do == "join" and teaches and lv.state != "cancelled")
+        ):
+            if not teaches:
+                Attendance.objects.update_or_create(
+                    live=lv,
+                    student=u,
+                    defaults={"present": True, "joined": timezone.now()},
+                )
+            return redirect(here + "room/")
+        if do == "reason" and not teaches:
+            form = ReasonForm(request.POST)
+            if form.is_valid() and not slow(request, "post"):
+                Attendance.objects.update_or_create(
+                    live=lv,
+                    student=u,
+                    defaults={
+                        "reason": form.cleaned_data["reason"],
+                        "reason_at": timezone.now(),
+                    },
+                )
+                messages.success(request, "Your reason was sent to your lecturer.")
+                return redirect(here)
+        elif teaches and do == "cancel":
+            lv.cancelled = True
+            lv.save(update_fields=["cancelled"])
+            messages.success(request, "Live class cancelled.")
+            return redirect(here)
+        elif teaches and do in ("present", "absent"):
+            student = get_object_or_404(c.students, pk=request.POST.get("student"))
+            Attendance.objects.update_or_create(
+                live=lv, student=student, defaults={"present": do == "present"}
+            )
+            messages.success(
+                request,
+                "%s marked %s."
+                % (student.label, "present" if do == "present" else "absent"),
+            )
+            return redirect(here)
+        elif do != "reason":
+            messages.error(request, "This class cannot be joined now.")
+            return redirect(here)
+    register = None
+    if teaches:
+        records = {a.student_id: a for a in Attendance.objects.filter(live=lv)}
+        register = [
+            (s, records.get(s.pk))
+            for s in c.students.order_by("last_name", "first_name")
+        ]
+        if request.GET.get("format") == "csv":
+            out = io.StringIO()
+            sheet = csv.writer(out)
+            sheet.writerow(
+                ["Student", "Username", "Attendance", "Joined", "Reason for absence"]
+            )
+            for s, a in register:
+                sheet.writerow(
+                    [
+                        s.label,
+                        s.username,
+                        "Present" if a and a.present else "Absent",
+                        (
+                            timezone.localtime(a.joined).strftime("%Y-%m-%d %H:%M")
+                            if a and a.joined
+                            else ""
+                        ),
+                        a.reason if a else "",
+                    ]
+                )
+            response = HttpResponse(
+                out.getvalue(), content_type="text/csv; charset=utf-8"
+            )
+            response["Content-Disposition"] = 'attachment; filename="attendance.csv"'
+            audit(u, "attendance_downloaded", c.code)
+            return response
+    return page(
+        request,
+        "live",
+        c,
+        "live",
+        teaches,
+        live=lv,
+        mine=mine,
+        form=form,
+        register=register,
+        present=sum(1 for _, a in register if a and a.present) if register else 0,
+    )
+
+
+@member
+def live_room(request, pk, item):
+    c, teaches = course_of(request, pk)
+    lv = get_object_or_404(LiveClass, pk=item, course=c, cancelled=False)
+    if not teaches and (
+        lv.state != "open"
+        or not Attendance.objects.filter(
+            live=lv, student=request.user, present=True
+        ).exists()
+    ):
+        return redirect("/c/%d/live/%d/" % (c.pk, lv.pk))
+    return page(
+        request,
+        "room",
+        c,
+        "live",
+        teaches,
+        live=lv,
+        address=room_address(lv, request.user, teaches),
+        live_server=settings.LIVE_SERVER,
+        embed=settings.LIVE_EMBED and not lv.link,
+    )
+
+
+# ------------------------------------------------------------ discussions
+
+
+@member
+@require_http_methods(["GET", "POST"])
+def topics(request, pk):
+    c, teaches = course_of(request, pk)
+    form = TopicForm(request.POST or None)
+    if request.method == "POST" and form.is_valid() and not slow(request, "post"):
+        t = Topic.objects.create(course=c, author=request.user, **form.cleaned_data)
+        return redirect("/c/%d/discussions/%d/" % (c.pk, t.pk))
+    return page(
+        request,
+        "topics",
+        c,
+        "discussions",
+        teaches,
+        form=form,
+        topics=Topic.objects.filter(course=c)
+        .select_related("author")
+        .annotate(replies=Count("posts", filter=Q(posts__removed=False))),
+    )
+
+
+@member
+@require_http_methods(["GET", "POST"])
+def topic(request, pk, item):
+    c, teaches = course_of(request, pk)
+    t = get_object_or_404(Topic, pk=item, course=c)
+    here = "/c/%d/discussions/%d/" % (c.pk, t.pk)
+    form = PostForm()
+    if request.method == "POST":
+        do = request.POST.get("do", "reply")
+        if do == "reply":
+            form = PostForm(request.POST)
+            if t.closed:
+                messages.error(request, "This topic is closed.")
+                return redirect(here)
+            if form.is_valid() and not slow(request, "post"):
+                p = Post.objects.create(
+                    topic=t, author=request.user, **form.cleaned_data
+                )
+                Topic.objects.filter(pk=t.pk).update(active=timezone.now())
+                messages.success(request, "Reply posted.")
+                return redirect(here + "#post%d" % p.pk)
+        else:
+            lecturer_only(teaches)
+            if do in ("pin", "close"):
+                field = "pinned" if do == "pin" else "closed"
+                setattr(t, field, not getattr(t, field))
+                t.save(update_fields=[field])
+            elif do == "remove":
+                Post.objects.filter(topic=t, pk=request.POST.get("post")).update(
+                    removed=True
+                )
+                audit(request.user, "post_removed", c.code)
+            elif do == "delete":
+                t.delete()
+                audit(request.user, "topic_removed", c.code)
+                messages.success(request, "Topic removed.")
+                return redirect("/c/%d/discussions/" % c.pk)
+            messages.success(request, "Done.")
+            return redirect(here)
+    return page(
+        request,
+        "topic",
+        c,
+        "discussions",
+        teaches,
+        topic=t,
+        posts=t.posts.select_related("author"),
+        form=form,
+    )
+
+
+# ------------------------------------------------------ assignments, grades
+
+
+@member
+def assignments(request, pk):
+    c, teaches = course_of(request, pk)
+    u = request.user
+    work = Assignment.objects.filter(course=c)
+    if teaches:
+        rows = [
+            (a, None, a.handed, a.handed - a.marked)
+            for a in work.annotate(
+                handed=Count("submission"),
+                marked=Count("submission", filter=Q(submission__grade__isnull=False)),
+            )
+        ]
+    else:
+        mine = {
+            s.assignment_id: s
+            for s in Submission.objects.filter(assignment__course=c, student=u)
+        }
+        rows = [(a, mine.get(a.pk), 0, 0) for a in work]
+    return page(request, "assignments", c, "assignments", teaches, rows=rows)
+
+
+@member
+@require_http_methods(["GET", "POST"])
+def assignment_new(request, pk):
+    c, teaches = course_of(request, pk)
+    lecturer_only(teaches)
+    form = AssignmentForm(request.POST or None)
+    if request.method == "POST" and form.is_valid() and not slow(request, "post"):
+        d = form.cleaned_data
+        a = Assignment.objects.create(
+            course=c,
+            title=d["title"],
+            instructions=d["instructions"],
+            due=d["due"],
+            points=d["points"],
+        )
+        audit(request.user, "assignment_set", c.code)
+        messages.success(request, "Assignment set.")
+        return redirect("/c/%d/assignments/%d/" % (c.pk, a.pk))
+    return page(
+        request,
+        "form",
+        c,
+        "assignments",
+        teaches,
+        form=form,
+        heading="Set an assignment",
+        action="Set assignment",
+        back="/c/%d/assignments/" % c.pk,
+    )
+
+
+@member
+@require_http_methods(["GET", "POST"])
+def assignment(request, pk, item):
+    c, teaches = course_of(request, pk)
+    u = request.user
+    a = get_object_or_404(Assignment, pk=item, course=c)
+    here = "/c/%d/assignments/%d/" % (c.pk, a.pk)
+    if teaches:
+        open_form = None
+        if request.method == "POST":
+            s = get_object_or_404(
+                Submission, pk=request.POST.get("submission"), assignment=a
+            )
+            open_form = GradeForm(request.POST, points=a.points, prefix="s%d" % s.pk)
+            if open_form.is_valid():
+                s.grade = open_form.cleaned_data["grade"]
+                s.feedback = open_form.cleaned_data["feedback"]
+                s.graded_at = timezone.now()
+                s.save(update_fields=["grade", "feedback", "graded_at"])
+                audit(u, "work_marked", c.code)
+                messages.success(request, "Mark saved for %s." % s.student.label)
+                return redirect(here + "#work%d" % s.pk)
+        handed = {
+            s.student_id: s
+            for s in Submission.objects.filter(assignment=a).select_related("student")
+        }
+        rows = []
+        for student in c.students.order_by("last_name", "first_name"):
+            s = handed.get(student.pk)
+            form = None
+            if s:
+                form = (
+                    open_form
+                    if open_form is not None and open_form.prefix == "s%d" % s.pk
+                    else GradeForm(
+                        points=a.points,
+                        prefix="s%d" % s.pk,
+                        initial={"grade": s.grade, "feedback": s.feedback},
+                    )
+                )
+            rows.append((student, s, form))
+        return render(
+            request,
+            "campus/marking.html",
+            dict(course=c, tab="assignments", teaches=True, work=a, rows=rows),
+            status=200 if open_form is None else 400,
+        )
+    s = Submission.objects.filter(assignment=a, student=u).first()
+    locked = bool(s and s.grade is not None)
+    form = SubmissionForm(
+        request.POST or None,
+        request.FILES or None,
+        has_file=bool(s and s.file),
+        initial={"text": s.text if s else ""},
+    )
+    if request.method == "POST":
+        if locked:
+            messages.error(
+                request, "This work has been marked and can no longer be changed."
+            )
+            return redirect(here)
+        if form.is_valid() and not slow(request, "submit"):
+            d = form.cleaned_data
+            with transaction.atomic():
+                s, _ = Submission.objects.get_or_create(assignment=a, student=u)
+                s.text = d["text"]
+                s.submitted = timezone.now()
+                if d["file"]:
+                    if s.file:
+                        s.file.delete(save=False)
+                    s.file = d["file"]
+                    s.filename = re.sub(r"[^\w. -]", "", d["file"].name)[-120:]
+                s.save()
+            audit(u, "work_submitted", c.code)
+            messages.success(request, "Your work was submitted.")
+            return redirect(here)
+    return page(
+        request,
+        "assignment",
+        c,
+        "assignments",
+        teaches,
+        work=a,
+        mine=s,
+        form=form,
+        locked=locked,
+    )
+
+
+@member
+def work_file(request, pk, item):
+    c, teaches = course_of(request, pk)
+    s = get_object_or_404(Submission, pk=item, assignment__course=c)
+    if not teaches and s.student_id != request.user.id:
+        raise Http404
+    if not s.file:
+        raise Http404
+    return stream(request, s.file, download=s.filename or "submission")
+
+
+@member
+def grades(request, pk):
+    c, teaches = course_of(request, pk)
+    u = request.user
+    work = list(Assignment.objects.filter(course=c))
+    if not teaches:
+        mine = {
+            s.assignment_id: s
+            for s in Submission.objects.filter(assignment__course=c, student=u)
+        }
+        rows = [(a, mine.get(a.pk)) for a in work]
+        marked = [(s.grade, a.points) for a, s in rows if s and s.grade is not None]
+        return page(
+            request,
+            "grades",
+            c,
+            "grades",
+            teaches,
+            rows=rows,
+            earned=sum((g for g, _ in marked), Decimal(0)),
+            possible=sum(p for _, p in marked),
+        )
+    marks = {}
+    for s in Submission.objects.filter(assignment__course=c):
+        marks[(s.student_id, s.assignment_id)] = s
+    table = []
+    for student in c.students.order_by("last_name", "first_name"):
+        cells = [marks.get((student.pk, a.pk)) for a in work]
+        got = [x.grade for x in cells if x and x.grade is not None]
+        table.append((student, cells, sum(got, Decimal(0)) if got else None))
+    if request.GET.get("format") == "csv":
+        out = io.StringIO()
+        sheet = csv.writer(out)
+        sheet.writerow(
+            ["Student", "Username"]
+            + ["%s (out of %d)" % (a.title, a.points) for a in work]
+            + ["Total"]
+        )
+        for student, cells, total in table:
+            sheet.writerow(
+                [student.label, student.username]
+                + ["" if not x or x.grade is None else x.grade for x in cells]
+                + ["" if total is None else total]
+            )
+        response = HttpResponse(out.getvalue(), content_type="text/csv; charset=utf-8")
+        response["Content-Disposition"] = 'attachment; filename="grades.csv"'
+        audit(u, "grades_downloaded", c.code)
+        return response
+    return page(request, "gradebook", c, "grades", teaches, work=work, table=table)
+
+
+# ---------------------------------------------------- Head of Department
+
+
+def hod_only(view):
+    @wraps(view)
+    @login_required
+    def inner(request, *args, **kwargs):
+        u = request.user
+        if u.is_superuser:
+            return redirect("/admin/")
+        if u.role != "hod" or not u.department_id or not u.institution_id:
+            raise Http404
+        return view(request, *args, **kwargs)
+
+    return inner
+
+
+def invite_lecturer(request, name, email):
+    from .views import invite_link, send_invitation
+
+    u = request.user
+    invite, token = Invitation.issue(
+        role="lecturer",
+        institution=u.institution,
+        department=u.department,
+        name=name[:120],
+        email=email,
+        created_by=u,
+    )
+    link = invite_link(request, token)
+    return invite, link, send_invitation(invite, link)
+
+
+@hod_only
+@require_http_methods(["GET", "POST"])
+def department(request):
+    u = request.user
+    dept = u.department
+    one, many, made, skipped = InviteForm(prefix="one"), BulkForm(prefix="many"), [], []
+    waiting = Invitation.objects.filter(
+        department=dept,
+        role="lecturer",
+        used_at=None,
+        revoked=False,
+        expires__gt=timezone.now(),
+    )
+
+    def taken(email):
+        if Person.objects.filter(email__iexact=email).exists():
+            return "already has an account"
+        if waiting.filter(email__iexact=email).exists():
+            return "already has a waiting invitation"
+        return ""
+
+    if request.method == "POST":
+        do = request.POST.get("do")
+        if do == "cancel":
+            waiting.filter(pk=request.POST.get("invitation")).update(revoked=True)
+            messages.success(request, "Invitation cancelled.")
+            return redirect("/department/")
+        if do == "one":
+            one = InviteForm(request.POST, prefix="one")
+            if one.is_valid() and not slow(request, "invite"):
+                why = taken(one.cleaned_data["email"])
+                if why:
+                    one.add_error("email", "This person %s." % why)
+                else:
+                    invite, link, sent = invite_lecturer(request, **one.cleaned_data)
+                    made.append((invite, link, sent))
+                    one = InviteForm(prefix="one")
+        elif do == "many":
+            many = BulkForm(request.POST, request.FILES, prefix="many")
+            if many.is_valid() and not slow(request, "bulk"):
+                seen = set()
+                for number, line in enumerate(many.cleaned_data["rows"], 1):
+                    line = line.strip()
+                    if not line or line.lower().replace(" ", "").startswith(
+                        ("name,", "fullname,")
+                    ):
+                        continue
+                    found = re.search(r"[^\s,;<>\"']+@[^\s,;<>\"']+", line)
+                    email = found.group(0).strip(".") if found else ""
+                    name = re.sub(r"[\s,;<>\"']+", " ", line.replace(email, "")).strip()
+                    try:
+                        validate_email(email)
+                    except ValidationError:
+                        skipped.append((number, line[:80], "no valid email address"))
+                        continue
+                    if not name:
+                        skipped.append((number, line[:80], "no name"))
+                    elif email.lower() in seen:
+                        skipped.append((number, line[:80], "listed twice"))
+                    elif taken(email):
+                        skipped.append((number, line[:80], taken(email)))
+                    elif len(made) >= 300:
+                        skipped.append(
+                            (number, line[:80], "over the limit of 300 in one upload")
+                        )
+                    else:
+                        seen.add(email.lower())
+                        made.append(invite_lecturer(request, name, email))
+                many = BulkForm(prefix="many")
+        if made:
+            audit(u, "lecturers_invited", "%s: %d" % (dept.name, len(made)))
+    lecturers = (
+        Person.objects.filter(department=dept, role="lecturer")
+        .annotate(teaches=Count("teaching"))
+        .order_by("last_name", "first_name")
+    )
+    return render(
+        request,
+        "campus/department.html",
+        {
+            "department": dept,
+            "one": one,
+            "many": many,
+            "made": made,
+            "skipped": skipped,
+            "copy": "\n".join(
+                "%s, %s, %s" % (i.name, i.email, link) for i, link, _ in made
+            ),
+            "waiting": waiting,
+            "lecturers": lecturers,
+            "courses": Course.objects.filter(department=dept)
+            .select_related("lecturer")
+            .annotate(size=Count("students"))
+            .order_by("code"),
+            "mail": bool(settings.EMAIL_HOST),
+        },
+        status=400 if (request.method == "POST" and not made and not skipped) else 200,
+    )
+
+
+@login_required
+def display(request):
+    """Accessibility settings for the pages that do not load the full app."""
+    return render(request, "campus/display.html", {"tab": "display"})
+
+
+def install(request):
+    return render(request, "campus/install.html", {"tab": "install"})

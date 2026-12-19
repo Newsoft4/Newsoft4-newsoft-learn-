@@ -1,0 +1,23 @@
+{% extends 'campus/base.html' %}
+{% block title %}Accessibility{% endblock %}
+{% block body %}
+<h1>Accessibility</h1>
+<p>These choices are kept on this device and apply to every page of Learn App.</p>
+<form class="card formcard" data-display>
+<div><label for="size">Text size</label><select id="size" data-pref="size"><option value="normal">Standard</option><option value="large">Large</option><option value="xlarge">Extra large</option></select></div>
+<div><label class="checkline"><input type="checkbox" data-pref="contrast"> High contrast</label></div>
+<div><label class="checkline"><input type="checkbox" data-pref="theme"> Dark theme with softer colours</label></div>
+<div><label class="checkline"><input type="checkbox" data-pref="spacing"> More space between lines and letters</label></div>
+<p class="meta" role="status" id="saved"></p>
+</form>
+<section aria-labelledby="h-tips"><h2 id="h-tips">Using Learn App</h2>
+<ul>
+<li>Every page starts with a “Skip to main content” link.</li>
+<li>Each page has one main heading, and sections have their own headings, so you can move by heading with a screen reader.</li>
+<li>Readings can be read aloud inside the app, and each has a text-only version.</li>
+<li>Every recording has a transcript or full description.</li>
+<li>Live classes are joined with one button, and the room can be used with the keyboard.</li>
+<li>You can hand in written work as text, as a document, as a braille file or as an audio recording.</li>
+</ul>
+<p>If something is hard to use, write to <a href="mailto:{{ CONTACT.email }}">{{ CONTACT.email }}</a>.</p></section>
+{% endblock %}

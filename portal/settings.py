@@ -70,8 +70,9 @@ elif URL.startswith("sqlite:///"):
     )
 # Outside Replit the published service answers at one address only. Any other
 # host name is refused, and the bare name only redirects to the full address.
-SITE_HOST = os.getenv("SITE_HOST", "" if ON_REPLIT else "www.learn.newsoftplc.net")
-SITE_ALIAS = SITE_HOST[4:] if SITE_HOST.startswith("www.") else ""
+SITE_HOST = os.getenv("SITE_HOST", "" if ON_REPLIT else "learn.new-soft-group.net")
+# The same name with or without "www." only redirects to the address above.
+SITE_ALIAS = SITE_HOST[4:] if SITE_HOST.startswith("www.") else "www." + SITE_HOST
 if LIVE and SITE_HOST:
     ALLOWED_HOSTS = [SITE_HOST] + ([SITE_ALIAS] if SITE_ALIAS else [])
     CSRF_TRUSTED_ORIGINS = ["https://" + SITE_HOST]
@@ -103,7 +104,7 @@ SESSION_EXPIRE_AT_BROWSER_CLOSE = True
 SECURE_REFERRER_POLICY = "same-origin"
 DATA_UPLOAD_MAX_MEMORY_SIZE = 1500000
 FILE_UPLOAD_MAX_MEMORY_SIZE = 0
-DATA_UPLOAD_MAX_NUMBER_FILES = 1
+DATA_UPLOAD_MAX_NUMBER_FILES = 2  # a recording with its captions file
 INSTALLED_APPS = [
     "django.contrib." + s
     for s in ("admin", "auth", "contenttypes", "sessions", "messages", "staticfiles")
@@ -125,6 +126,7 @@ MIDDLEWARE = [
 AUTH_USER_MODEL = "classroom.Person"
 AUTHENTICATION_BACKENDS = [
     "axes.backends.AxesStandaloneBackend",
+    "classroom.campus.EmailSignIn",
     "django.contrib.auth.backends.ModelBackend",
 ]
 AXES_LOCKOUT_PARAMETERS = ["username"]
@@ -191,8 +193,7 @@ CACHES = {
     },
 }
 CONTACT = {
-    "email": os.getenv("SUPPORT_EMAIL", "info@newsoftplc.com"),
-    "site": "www.newsoftplc.com",
+    "email": os.getenv("SUPPORT_EMAIL", "enquiry@new-soft-group.net"),
 }
 # Invitations are emailed when a mail server is configured. Without one, the
 # person who invites copies the private link and sends it.
@@ -202,5 +203,21 @@ EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER", "")
 EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD", "")
 EMAIL_USE_TLS = os.getenv("EMAIL_USE_TLS", "1") == "1"
 EMAIL_TIMEOUT = 15
-DEFAULT_FROM_EMAIL = os.getenv("EMAIL_FROM", "Newsoft Learn <info@newsoftplc.com>")
+DEFAULT_FROM_EMAIL = os.getenv("EMAIL_FROM", "Learn App <enquiry@new-soft-group.net>")
 SILENCED_SYSTEM_CHECKS = ["axes.W006"]  # usernames are locked, not shared campus IPs
+
+APP_NAME = "Learn App"
+# The first administrator. The first-administrator invitation is tied to it.
+ADMIN_EMAIL = os.getenv("ADMIN_EMAIL", "info.ntt@proton.me")
+# Uploaded recordings and student work. Never served by the web server
+# directly: every request passes the access checks in classroom/campus.py.
+MEDIA_ROOT = BASE_DIR / "data" / "media"
+VIDEO_MAX_MB = int(os.getenv("VIDEO_MAX_MB", "300"))
+WORK_MAX_MB = int(os.getenv("WORK_MAX_MB", "20"))
+# Live classes open in a Jitsi-compatible meeting server. kMeet is free, needs
+# no account and is hosted in Switzerland. Use your own Jitsi server by name.
+LIVE_SERVER = os.getenv("LIVE_SERVER", "kmeet.infomaniak.com")
+# 1 shows the room inside the app. Only for a server that permits framing,
+# such as your own Jitsi server.
+LIVE_EMBED = os.getenv("LIVE_EMBED", "0") == "1"
+MESSAGE_STORAGE = "django.contrib.messages.storage.session.SessionStorage"

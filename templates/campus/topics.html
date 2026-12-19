@@ -1,0 +1,11 @@
+{% extends 'campus/base.html' %}
+{% block title %}Discussions{% endblock %}
+{% block body %}
+<h1>Discussions</h1>
+<p>Everyone in this course can read and reply here. For a private question, open a reading and select Ask lecturer.</p>
+{% if topics %}<ul class="rows">{% for t in topics %}<li><a href="/c/{{ course.pk }}/discussions/{{ t.pk }}/">{{ t.title }}</a>{% if t.pinned %} <span class="pill">Pinned</span>{% endif %}{% if t.closed %} <span class="pill">Closed</span>{% endif %}<br>
+<span class="meta">Started by {{ t.author.label }} · {{ t.replies }} repl{{ t.replies|pluralize:"y,ies" }} · Last activity {{ t.active|date:"j F Y, g:i A" }}</span></li>{% endfor %}</ul>
+{% else %}<p>No topics yet. Start the first one below.</p>{% endif %}
+<section aria-labelledby="h-new"><h2 id="h-new">Start a new topic</h2>
+<form method="post" class="card formcard">{% csrf_token %}{% include 'campus/_form.html' %}<p><button class="primary">Post topic</button></p></form></section>
+{% endblock %}

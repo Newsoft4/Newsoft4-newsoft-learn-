@@ -1,0 +1,22 @@
+{% extends 'campus/base.html' %}
+{% block title %}{{ work.title }}{% endblock %}
+{% block body %}
+<p><a href="/c/{{ course.pk }}/assignments/">All assignments</a></p>
+<h1>{{ work.title }}</h1>
+<p><strong>Due {{ work.due|date:"l j F Y, g:i A" }} West Africa Time.</strong> {{ work.points }} marks.</p>
+<section aria-labelledby="h-ins"><h2 id="h-ins">Instructions</h2><div class="card">{{ work.instructions|linebreaks }}</div></section>
+{% if locked %}
+<section aria-labelledby="h-mark"><h2 id="h-mark">Your mark</h2>
+<p class="card"><strong>{{ mine.grade|floatformat:"-1" }} out of {{ work.points }}</strong>, marked {{ mine.graded_at|date:"j F Y" }}.</p>
+{% if mine.feedback %}<h3>Feedback from your lecturer</h3><div class="card">{{ mine.feedback|linebreaks }}</div>{% endif %}
+<h3>What you handed in</h3>
+{% if mine.text %}<div class="card">{{ mine.text|linebreaks }}</div>{% endif %}
+{% if mine.file %}<p><a href="/c/{{ course.pk }}/work/{{ mine.pk }}/">Download your file: {{ mine.filename }}</a></p>{% endif %}</section>
+{% else %}
+<section aria-labelledby="h-sub"><h2 id="h-sub">{% if mine %}Your work{% else %}Hand in your work{% endif %}</h2>
+{% if mine %}<p>Handed in {{ mine.submitted|date:"j F Y, g:i A" }}{% if mine.late %}, after the due time{% endif %}. You can change it until it is marked.</p>
+{% if mine.file %}<p>File attached: <a href="/c/{{ course.pk }}/work/{{ mine.pk }}/">{{ mine.filename }}</a>. Attach another file below to replace it.</p>{% endif %}{% endif %}
+<form method="post" enctype="multipart/form-data" class="card formcard">{% csrf_token %}{% include 'campus/_form.html' %}
+<p><button class="primary">{% if mine %}Save changes{% else %}Hand in{% endif %}</button></p></form></section>
+{% endif %}
+{% endblock %}

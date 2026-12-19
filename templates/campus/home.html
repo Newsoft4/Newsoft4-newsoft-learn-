@@ -1,0 +1,21 @@
+{% extends 'campus/base.html' %}
+{% block title %}Overview{% endblock %}
+{% block body %}
+<h1>{{ course.code }}: {{ course.title }}</h1>
+<p class="meta">Lecturer: {{ course.lecturer.label }}{% if teaches %} · {{ students }} student{{ students|pluralize }} · <a href="/">Invite or manage students on the home page</a>{% endif %}</p>
+
+<section aria-labelledby="h-live"><h2 id="h-live">Next live classes</h2>
+{% if live %}<ul class="rows">{% for x in live %}<li><a href="/c/{{ course.pk }}/live/{{ x.pk }}/">{{ x.title }}</a>{% if x.state == "open" %} <strong class="pill">Open now</strong>{% endif %}<br><span class="meta">{{ x.starts|date:"l j F Y, g:i A" }} WAT, {{ x.minutes }} minutes</span></li>{% endfor %}</ul>
+{% else %}<p>No live class is scheduled.</p>{% endif %}
+{% if teaches %}<p><a class="btn" href="/c/{{ course.pk }}/live/new/">Schedule a live class</a></p>{% endif %}</section>
+
+<section aria-labelledby="h-work"><h2 id="h-work">{% if teaches %}Assignments{% else %}Assignments to hand in{% endif %}</h2>
+{% if work %}<ul class="rows">{% for a in work %}<li><a href="/c/{{ course.pk }}/assignments/{{ a.pk }}/">{{ a.title }}</a><br><span class="meta">Due {{ a.due|date:"l j F Y, g:i A" }} WAT</span></li>{% endfor %}</ul>
+{% else %}<p>{% if teaches %}No assignment has been set.{% else %}Nothing to hand in.{% endif %}</p>{% endif %}</section>
+
+<section aria-labelledby="h-news"><h2 id="h-news">Announcements</h2>
+{% if teaches %}<p><a class="btn primary" href="/c/{{ course.pk }}/announcements/new/">New announcement</a></p>{% endif %}
+{% for n in announcements %}<article class="card post"><h3>{{ n.title }}</h3><p class="meta">{{ n.author.label }}, {{ n.created|date:"j F Y, g:i A" }}</p>{{ n.body|linebreaks }}
+{% if teaches %}<form method="post" action="/c/{{ course.pk }}/announcements/{{ n.pk }}/remove/">{% csrf_token %}<button>Remove<span class="sr"> the announcement “{{ n.title }}”</span></button></form>{% endif %}</article>
+{% empty %}<p>No announcements yet.</p>{% endfor %}</section>
+{% endblock %}

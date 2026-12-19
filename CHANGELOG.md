@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.0 · 20 December 2026
+
+- Bluehost hosting: `deploy/install-bluehost.sh` installs on a cPanel and WHM server with root access and connects only the `learn.newsoftplc.net` site to the application through Apache.
+- A private server may keep accounts in one SQLite file (`DATABASE_URL=sqlite:///data/learn.sqlite3`). `python manage.py backup` makes a safe nightly copy.
+
 ## 1.3.0 · 19 December 2026
 
 - **Invitation only.** There is no public registration and no public demonstration on the private server. Administrators invite lecturers, students and other administrators; lecturers invite students to their own courses. Each invitation is a private link that works once and expires after 14 days. Only a hash of the link is stored.

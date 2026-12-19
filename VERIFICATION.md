@@ -47,3 +47,10 @@ Not verified: the real server, DNS and certificate for `www.learn.newsoftplc.net
 - No telephone number remains in any page, setting or document.
 
 Not verified: `deploy/install.sh` on a real VPS (package installation, PostgreSQL creation, nginx, certificate), and email delivery of invitations.
+
+## Release 1.4 checks (20 December 2026)
+
+- 36 Django tests pass.
+- The production server was rehearsed with the single-file database: `/health/` returned 200, plain HTTP and the bare host name redirected to `https://www.learn.newsoftplc.net`, another host name returned 400, the sign-in page showed "invitation only", the administrator link printed once and `manage.py backup` wrote a copy.
+
+Not verified: `deploy/install-bluehost.sh` on a real Bluehost server. Its cPanel steps (account lookup, Apache include files, AutoSSL) and the Apache proxy settings have not been run anywhere.

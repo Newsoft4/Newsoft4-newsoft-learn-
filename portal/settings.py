@@ -25,9 +25,14 @@ if LIVE and len(SECRET_KEY) < 50:
     raise ImproperlyConfigured(
         "Set a random DJANGO_SECRET_KEY (50+ characters) before publishing."
     )
-if LIVE and not DEMO and not URL.startswith(("postgres://", "postgresql://")):
+POSTGRES = URL.startswith(("postgres://", "postgresql://"))
+# A named SQLite file is accepted on a private server with a persistent disk.
+# It is refused on Replit, where the published disk does not persist.
+SQLITE_FILE = URL.startswith("sqlite:///") and not ON_REPLIT
+if LIVE and not DEMO and not (POSTGRES or SQLITE_FILE):
     raise ImproperlyConfigured(
-        "Provision PostgreSQL before publishing a service that holds real records."
+        "Set DATABASE_URL to PostgreSQL, or to a sqlite:/// file on a private "
+        "server, before publishing a service that holds real records."
     )
 if not SECRET_KEY:
     SECRET_KEY = "django-insecure-local-only-not-for-publishing"
@@ -46,9 +51,23 @@ DATABASES = {
         }
     )
 }
-if URL:
+if POSTGRES:
     # Readings and messages need Unicode whatever the server's default is.
     DATABASES["default"]["TEST"] = {"CHARSET": "UTF8", "TEMPLATE": "template0"}
+elif URL.startswith("sqlite:///"):
+    _file = Path(DATABASES["default"]["NAME"])
+    if not _file.is_absolute():
+        _file = BASE_DIR / _file
+    _file.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    DATABASES["default"].update(
+        NAME=_file,
+        CONN_MAX_AGE=0,
+        OPTIONS={
+            "timeout": 20,
+            "transaction_mode": "IMMEDIATE",
+            "init_command": "PRAGMA journal_mode=WAL;",
+        },
+    )
 # Outside Replit the published service answers at one address only. Any other
 # host name is refused, and the bare name only redirects to the full address.
 SITE_HOST = os.getenv("SITE_HOST", "" if ON_REPLIT else "www.learn.newsoftplc.net")

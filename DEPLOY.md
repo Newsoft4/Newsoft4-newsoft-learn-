@@ -14,21 +14,24 @@ To publish under a different address later, set `SITE_HOST` in `.env`.
 - Linux with Python 3.10 or newer (3.12 recommended) and about 300 MB of disk.
 - HTTPS for `www.learn.newsoftplc.net` and `learn.newsoftplc.net`.
 - DNS: an A record (or CNAME) for `learn` and for `www.learn` in the `newsoftplc.net` zone, pointing to the server.
-- PostgreSQL. The VPS installer adds it. On cPanel create a PostgreSQL database and put its address in `DATABASE_URL` in `.env` before running `deploy/setup.sh`.
+- A database. The Bluehost installer uses one SQLite file on the server disk. The plain VPS installer adds PostgreSQL.
 
-## Option A: cPanel (Setup Python App)
+## Option A: Bluehost VPS or dedicated server (cPanel and WHM, root access)
 
-1. In cPanel create the subdomain `www.learn.newsoftplc.net` (and `learn.newsoftplc.net`), then run AutoSSL for both.
-2. Open **Setup Python App** and create an application: Python 3.12, application root `newsoft-learn`, application URL `www.learn.newsoftplc.net`, startup file `passenger_wsgi.py`, entry point `application`.
-3. Put the code in the application root. With Git Version Control, clone `https://github.com/Newsoft4/Newsoft4-newsoft-learn-`. Otherwise upload and extract the ZIP.
-4. Open the cPanel Terminal, run the `source .../activate` command that Setup Python App shows, then:
+1. In cPanel, under Domains, create the subdomain `learn.newsoftplc.net`. cPanel adds `www.learn.newsoftplc.net` as its alias. If the DNS zone is not on this server, add A records for `learn` and `www.learn` pointing to it.
+2. Sign in over SSH as root and run:
 
    ```
-   cd ~/newsoft-learn
-   bash deploy/setup.sh
+   curl -fsSL https://raw.githubusercontent.com/Newsoft4/Newsoft4-newsoft-learn-/main/deploy/install-bluehost.sh | bash
    ```
 
-5. Select **Restart** in Setup Python App and open `https://www.learn.newsoftplc.net/health/`. It returns `OK`.
+The installer places the app in `/srv/newsoft-learn` under its own `learn` user, starts it as the `newsoft-learn` service on 127.0.0.1:8017, and adds two Apache include files so that only the `learn.newsoftplc.net` site is passed to it. It then asks AutoSSL for the certificate, adds a nightly database backup and prints the first administrator link. Other sites on the server are not changed, and if Apache rejects the new settings they are removed again.
+
+Accounts are kept in one database file, `/srv/newsoft-learn/data/learn.sqlite3`, with nightly copies in `data/backups`. Copy those backups off the server.
+
+Shared Bluehost hosting cannot run the application: it needs root access and Python 3.10 or newer (AlmaLinux 8 or newer, or Ubuntu 22.04 or newer).
+
+To undo: `systemctl disable --now newsoft-learn`, delete the two `newsoft-learn.conf` files under `/etc/apache2/conf.d/userdata/`, then run `/usr/local/cpanel/scripts/rebuildhttpdconf` and restart Apache.
 
 ## Option B: VPS (Ubuntu, Debian, AlmaLinux or Rocky Linux)
 
@@ -41,7 +44,7 @@ To publish under a different address later, set `SITE_HOST` in `.env`.
 
 The installer adds the packages it needs (including PostgreSQL), places the app in `/srv/newsoft-learn` under its own `learn` user, starts it as the `newsoft-learn` service on a local port (8017), adds one nginx site and requests the HTTPS certificate. It does not change other sites on the server. If the DNS records are not ready it stops before the certificate step and prints the records to add. Run it again at any time to update.
 
-It stops without changing anything if the server runs cPanel or if another web server such as Apache holds port 80. In that case proxy `www.learn.newsoftplc.net` to `127.0.0.1:8017` from that web server, sending the `Host` and `X-Forwarded-Proto` headers.
+It stops without changing anything if the server runs cPanel (use Option A) or if another web server such as Apache holds port 80. In that case proxy `www.learn.newsoftplc.net` to `127.0.0.1:8017` from that web server, sending the `Host` and `X-Forwarded-Proto` headers.
 
 Useful commands: `systemctl status newsoft-learn`, `journalctl -u newsoft-learn -n 50`.
 
@@ -69,7 +72,7 @@ To have invitations emailed automatically, add `EMAIL_HOST`, `EMAIL_PORT`, `EMAI
 
 ## Data and backups
 
-Accounts, readings and messages are kept in the local PostgreSQL database `newsoft_learn`, which only the `learn` system user can open. Back it up daily, for example `sudo -u learn pg_dump newsoft_learn | gzip > learn-$(date +%F).sql.gz`, and keep copies off the server. Agree a retention period with each institution and apply it with `python manage.py purge --days N`.
+On Bluehost, accounts, readings and messages are kept in `/srv/newsoft-learn/data/learn.sqlite3`, copied nightly to `data/backups` (newest 14 kept) by `python manage.py backup`. On a plain VPS they are in the local PostgreSQL database `newsoft_learn`; back it up with `sudo -u learn pg_dump newsoft_learn | gzip > learn-$(date +%F).sql.gz`. In both cases keep copies off the server. Agree a retention period with each institution and apply it with `python manage.py purge --days N`.
 
 ## Public demonstration instead
 

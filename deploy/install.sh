@@ -21,7 +21,7 @@ stop() { printf '\nSTOPPED: %s\n' "$*" >&2; exit 1; }
 
 [ "$(id -u)" = "0" ] || stop "Run this as root (use sudo)."
 if [ -d /usr/local/cpanel ]; then
-  stop "This server runs cPanel. Use Option A in DEPLOY.md (Setup Python App) instead."
+  stop "This server runs cPanel. Run deploy/install-bluehost.sh instead. See DEPLOY.md."
 fi
 
 say "Installing system packages"

@@ -8,13 +8,13 @@ A web application for a supervised university and college pilot in Nigeria. It s
 - **Students.** Unsent questions survive a lost connection, a dark theme joins high contrast, the library shows where you stopped, and the text-only pages now include questions and replies without JavaScript. Students can download their own records.
 - **Lecturers.** Correct a published reading in place, check the section structure before publishing, filter conversations that need a reply, copy the join code, and see how many students opened or completed each reading as totals.
 - **Security.** Passwords issued by an operator must be replaced at first sign-in. Hourly limits apply to messages, join codes, imports and speech. An audit record of access events (never message text) appears in administration. `python manage.py purge --days N` applies a retention schedule. A plain-language privacy notice is at `/privacy/`.
-- **Branding.** Newsoft contact details and privacy link on every page, installable app icons, and accessible error pages.
+- **Branding.** Newsoft contact email and privacy link on every page, installable app icons, and accessible error pages.
 
 See `CHANGELOG.md` and `VERIFICATION.md`. The OpenAPI file is `docs/Newsoft_Learn_API.json`.
 
 ## Host at www.learn.newsoftplc.net
 
-Outside Replit the service is locked to `https://www.learn.newsoftplc.net`. Follow `DEPLOY.md` for cPanel or a VPS. One command, `bash deploy/setup.sh`, prepares the server.
+Outside Replit the service is locked to `https://www.learn.newsoftplc.net` and is invitation only for lecturers and students: there is no public registration. Follow `DEPLOY.md` for cPanel or a VPS. One command, `bash deploy/setup.sh`, prepares the server.
 
 ## Publish the demonstration on Replit
 
@@ -55,7 +55,7 @@ Deploy a single Reserved VM. Consult the guide for the step-by-step workflow. Ve
 | DJANGO_SECRET_KEY | Stable and random, 50 or more characters. Keep in deployment secrets. |
 | APP_HOSTS | Exact extra hostnames, comma-separated. Include the assigned Replit app hostname. The proposed Newsoft hostname is built in. |
 | INITIAL_ADMIN and INITIAL_PASSWORD | Bootstrap only. Set a new account name and a strong password of at least 18 characters. Remove both after rotating the first password. |
-| SUPPORT_EMAIL and SUPPORT_PHONE | Optional contact details shown in the footer and privacy notice. |
+| SUPPORT_EMAIL | Optional contact email shown in the footer and privacy notice. |
 | DEMO_MODE | Set to 1 only for the fictional demonstration. Never combine with real records. |
 | PORT | Defaults to 8000. |
 | APP_ENV | The startup script sets production. Do not set production in a training workspace. |

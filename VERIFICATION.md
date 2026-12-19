@@ -38,3 +38,12 @@ Not yet verified: the live Replit deployment, PostgreSQL with release 1.1, scree
 - The Passenger entry point returned 200 for an HTTPS request and redirected a plain HTTP request.
 
 Not verified: the real server, DNS and certificate for `www.learn.newsoftplc.net`, and the cPanel or nginx steps on that server.
+
+## Release 1.3 checks (19 December 2026)
+
+- 36 Django tests pass on SQLite and on PostgreSQL 16, including invitation rules: single use, expiry, cancellation, role and institution taken from the invitation only, lecturers limited to their own courses.
+- A Chrome walkthrough covered the whole chain: first-administrator link, administrator invites a lecturer, lecturer creates a course and invites a student, student accepts on a 375 pixel screen and is enrolled, a used link and a cancelled link return 404, and a weak password is refused. axe-core reported no WCAG A or AA violations on the sign-in, invitation and roster screens.
+- `deploy/setup.sh` and the production server were rehearsed against PostgreSQL in invitation-only mode: the administrator link printed once, a second run printed none, `/health/` returned 200 and the first page was the sign-in page.
+- No telephone number remains in any page, setting or document.
+
+Not verified: `deploy/install.sh` on a real VPS (package installation, PostgreSQL creation, nginx, certificate), and email delivery of invitations.

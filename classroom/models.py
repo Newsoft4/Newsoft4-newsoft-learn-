@@ -1,10 +1,14 @@
 import secrets
 
+import hashlib
+from datetime import timedelta
+
 from django.contrib.auth.models import AbstractUser
 from django.contrib.auth.signals import user_logged_in
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.dispatch import receiver
+from django.utils import timezone
 
 
 def invitation():
@@ -131,6 +135,89 @@ class AuditEvent(models.Model):
 
     def __str__(self):
         return self.action
+
+
+class Invitation(models.Model):
+    """The only way into the platform. Single use, and only a hash is stored."""
+
+    ROLES = [
+        ("student", "Student"),
+        ("lecturer", "Lecturer"),
+        ("admin", "Administrator"),
+    ]
+    DAYS = 14
+
+    digest = models.CharField(max_length=64, unique=True, editable=False)
+    role = models.CharField(max_length=10, choices=ROLES, default="student")
+    institution = models.ForeignKey(
+        Institution, null=True, blank=True, on_delete=models.CASCADE
+    )
+    course = models.ForeignKey(
+        Course,
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+        help_text="Optional. A student joins this course on accepting.",
+    )
+    name = models.CharField("invited person", max_length=120, blank=True)
+    email = models.EmailField(blank=True)
+    created_by = models.ForeignKey(
+        Person, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    created = models.DateTimeField(auto_now_add=True)
+    expires = models.DateTimeField()
+    used_at = models.DateTimeField(null=True, blank=True)
+    used_by = models.ForeignKey(
+        Person, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    revoked = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ["-id"]
+
+    def __str__(self):
+        return "%s invitation for %s" % (
+            self.role,
+            self.name or self.email or "a person",
+        )
+
+    @staticmethod
+    def hash(token):
+        return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+    @classmethod
+    def issue(cls, **fields):
+        """Create an invitation and return it with its one-time token."""
+        token = secrets.token_urlsafe(32)
+        fields.setdefault("expires", timezone.now() + timedelta(days=cls.DAYS))
+        return cls.objects.create(digest=cls.hash(token), **fields), token
+
+    @classmethod
+    def find(cls, token):
+        return cls.objects.filter(
+            digest=cls.hash(token),
+            used_at=None,
+            revoked=False,
+            expires__gt=timezone.now(),
+        ).first()
+
+    @property
+    def state(self):
+        if self.used_at:
+            return "accepted"
+        if self.revoked:
+            return "cancelled"
+        return "expired" if self.expires <= timezone.now() else "waiting"
+
+    def clean(self):
+        if self.role == "admin":
+            self.institution = self.course = None
+        elif self.course_id:
+            if self.role != "student":
+                raise ValidationError("Only a student invitation can name a course.")
+            self.institution_id = self.course.institution_id
+        elif not self.institution_id:
+            raise ValidationError("Choose the institution for this invitation.")
 
 
 def audit(user, action, detail=""):

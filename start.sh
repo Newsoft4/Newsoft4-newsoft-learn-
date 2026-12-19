@@ -13,7 +13,12 @@ fi
 python manage.py collectstatic --noinput
 python manage.py migrate --noinput
 if [ "${DEMO_MODE:-0}" != "1" ]; then
-  python manage.py initialadmin
+  if [ -n "${INITIAL_ADMIN:-}" ]; then
+    python manage.py initialadmin
+  elif [ -z "${SITE_HOST:-}" ]; then
+    # Prints a single-use link for the first administrator, once.
+    python manage.py invite --role admin --first-admin
+  fi
 fi
 unset INITIAL_ADMIN INITIAL_PASSWORD
 exec python -m gunicorn portal.wsgi:application --bind "${BIND:-0.0.0.0}:${PORT:-8000}" --no-control-socket --workers 2 --threads 2 --timeout 60 --access-logfile - --access-logformat '%(m)s %(U)s %(s)s %(L)s'

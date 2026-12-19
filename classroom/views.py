@@ -10,8 +10,12 @@ from pathlib import Path
 from django.conf import settings
 from django.contrib.auth import login
 from django.contrib.auth import views as auth_views
+from django.contrib.auth.forms import BaseUserCreationForm
+from django.core.mail import send_mail
 from django.contrib.auth.decorators import login_required
 from django.core.cache import cache, caches
+from django.core.exceptions import ValidationError
+from django.core.validators import validate_email
 from django.db import IntegrityError, connection, transaction
 from django.db.models import Count, Exists, F, OuterRef, Q, Subquery
 from django.http import Http404, HttpResponse, JsonResponse
@@ -24,6 +28,7 @@ from .models import (
     AuditEvent,
     Course,
     Institution,
+    Invitation,
     Material,
     Message,
     Person,
@@ -45,6 +50,7 @@ LIMITS = {
     "publish": 40,
     "revise": 60,
     "export": 6,
+    "invite": 80,
     "speech": 900,
 }
 SLOW = "You have reached the hourly limit for this action. Try again later."
@@ -248,6 +254,43 @@ def extract(request):
         )
 
 
+def invite_link(request, token):
+    path = "/invite/%s/" % token
+    if settings.LIVE and settings.SITE_HOST:
+        return "https://" + settings.SITE_HOST + path
+    return request.build_absolute_uri(path)
+
+
+def send_invitation(invite, link):
+    """Email the link when a mail server is configured. Returns True if sent."""
+    if not (invite.email and settings.EMAIL_HOST):
+        return False
+    place = str(invite.institution) if invite.institution else "Newsoft Learn"
+    body = (
+        "Hello%s,\n\nYou are invited to join Newsoft Learn as %s for %s.\n\n"
+        "Open this private link to create your account. It works once and "
+        "expires on %s.\n\n%s\n\nIf you did not expect this message, ignore it.\n\n"
+        "Newsoft PLC\n%s\n"
+        % (
+            " " + invite.name if invite.name else "",
+            invite.get_role_display().lower(),
+            place,
+            invite.expires.strftime("%d %B %Y"),
+            link,
+            settings.CONTACT["email"],
+        )
+    )
+    return bool(
+        send_mail(
+            "Your invitation to Newsoft Learn",
+            body,
+            None,
+            [invite.email],
+            fail_silently=True,
+        )
+    )
+
+
 def start_thread(u, b, index, text):
     with transaction.atomic():
         t = Thread.objects.create(
@@ -309,6 +352,49 @@ def act(request, action):
         b.withdrawn = data["withdrawn"]
         b.save(update_fields=["withdrawn"])
         audit(u, "reading_withdrawn" if b.withdrawn else "reading_restored", b.title)
+        return {}
+    if action == "invite" and teacher:
+        c = get_object_or_404(courses(u), pk=number(data, "course"))
+        name = str(data.get("name") or "").strip()[:120]
+        email = str(data.get("email") or "").strip()[:254]
+        if not name and not email:
+            raise ValueError("Enter the student's name or email address.")
+        if email:
+            try:
+                validate_email(email)
+            except ValidationError:
+                raise ValueError("Enter a valid email address.")
+        if (
+            Invitation.objects.filter(
+                course=c, used_at=None, revoked=False, expires__gt=timezone.now()
+            ).count()
+            >= 500
+        ):
+            raise ValueError("This course has too many open invitations.")
+        invite, token = Invitation.issue(
+            role="student",
+            institution=u.institution,
+            course=c,
+            name=name,
+            email=email,
+            created_by=u,
+        )
+        link = invite_link(request, token)
+        audit(u, "student_invited", c.code)
+        return {
+            "link": link,
+            "expires": invite.expires,
+            "emailed": send_invitation(invite, link),
+        }
+    if action == "uninvite" and teacher:
+        done = Invitation.objects.filter(
+            pk=number(data, "invitation"),
+            course__in=courses(u),
+            used_at=None,
+        ).update(revoked=True)
+        if not done:
+            raise Http404
+        audit(u, "invitation_cancelled")
         return {}
     if action == "revise" and teacher:
         b = get_object_or_404(materials(u), pk=number(data, "book"))
@@ -465,7 +551,16 @@ def api(request, action, pk=None):
                 "people": [
                     dict(id=p.id, name=p.label, user=p.username)
                     for p in c.students.filter(institution=u.institution)
-                ]
+                ],
+                "invited": [
+                    dict(id=i.id, name=i.name or i.email, expires=i.expires)
+                    for i in Invitation.objects.filter(
+                        course=c,
+                        used_at=None,
+                        revoked=False,
+                        expires__gt=timezone.now(),
+                    )
+                ],
             }
         else:
             raise Http404
@@ -637,6 +732,62 @@ class Password(auth_views.PasswordChangeView):
         Person.objects.filter(pk=self.request.user.pk).update(must_change=False)
         audit(self.request.user, "password_changed")
         return response
+
+
+class Join(BaseUserCreationForm):
+    class Meta:
+        model = Person
+        fields = ("first_name", "last_name", "username")
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["first_name"].required = True
+        self.fields["last_name"].required = True
+
+
+@require_http_methods(["GET", "POST"])
+def accept(request, token):
+    """Create an account from a single-use invitation. There is no other sign-up."""
+    if settings.DEMO:
+        raise Http404
+    invite = Invitation.find(token)
+    if not invite:
+        return render(
+            request,
+            "problem.html",
+            {
+                "title": "This invitation is not available",
+                "text": "It may have been used already, cancelled or expired. Ask the person who invited you for a new one.",
+            },
+            status=404,
+        )
+    start = (
+        Person(is_staff=True, is_superuser=True)
+        if invite.role == "admin"
+        else Person(role=invite.role, institution=invite.institution)
+    )
+    form = Join(request.POST or None, instance=start)
+    if request.method == "POST" and form.is_valid():
+        with transaction.atomic():
+            # Lock the invitation so that it cannot be used twice at once.
+            locked = Invitation.objects.select_for_update().get(pk=invite.pk)
+            if locked.used_at or locked.revoked:
+                return redirect("/invite/%s/" % token)
+            person = form.save(commit=False)
+            if locked.role == "admin":
+                person.is_staff = person.is_superuser = True
+            else:
+                person.role = locked.role
+                person.institution = locked.institution
+            person.save()
+            if locked.course_id and locked.role == "student":
+                locked.course.students.add(person)
+            locked.used_at, locked.used_by = timezone.now(), person
+            locked.save(update_fields=["used_at", "used_by"])
+            audit(person, "invitation_accepted", locked.role)
+        login(request, person, backend="django.contrib.auth.backends.ModelBackend")
+        return redirect("/")
+    return render(request, "invite.html", {"form": form, "invite": invite})
 
 
 def demo_remove(org):

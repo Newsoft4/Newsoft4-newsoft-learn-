@@ -46,6 +46,9 @@ DATABASES = {
         }
     )
 }
+if URL:
+    # Readings and messages need Unicode whatever the server's default is.
+    DATABASES["default"]["TEST"] = {"CHARSET": "UTF8", "TEMPLATE": "template0"}
 # Outside Replit the published service answers at one address only. Any other
 # host name is refused, and the bare name only redirects to the full address.
 SITE_HOST = os.getenv("SITE_HOST", "" if ON_REPLIT else "www.learn.newsoftplc.net")
@@ -170,6 +173,15 @@ CACHES = {
 }
 CONTACT = {
     "email": os.getenv("SUPPORT_EMAIL", "info@newsoftplc.com"),
-    "phone": os.getenv("SUPPORT_PHONE", "+234 806 806 5696"),
     "site": "www.newsoftplc.com",
 }
+# Invitations are emailed when a mail server is configured. Without one, the
+# person who invites copies the private link and sends it.
+EMAIL_HOST = os.getenv("EMAIL_HOST", "")
+EMAIL_PORT = int(os.getenv("EMAIL_PORT", "587"))
+EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER", "")
+EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD", "")
+EMAIL_USE_TLS = os.getenv("EMAIL_USE_TLS", "1") == "1"
+EMAIL_TIMEOUT = 15
+DEFAULT_FROM_EMAIL = os.getenv("EMAIL_FROM", "Newsoft Learn <info@newsoftplc.com>")
+SILENCED_SYSTEM_CHECKS = ["axes.W006"]  # usernames are locked, not shared campus IPs

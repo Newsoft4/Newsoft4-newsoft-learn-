@@ -914,7 +914,10 @@ async function run(action, el) {
     case "copy":
       try {
         await navigator.clipboard.writeText(el.dataset.code);
-        notify("Join code copied. Share it privately with enrolled students.");
+        notify(
+          el.dataset.what ||
+            "Join code copied. Share it privately with enrolled students.",
+        );
       } catch {
         notify("Copying is unavailable here. Select the code and copy it.", true);
       }
@@ -1020,20 +1023,43 @@ async function run(action, el) {
       notify("Reading visibility updated.");
       break;
     case "roster": {
-      const { people } = await api("roster/" + id);
+      const { people, invited = [] } = await api("roster/" + id);
       modal(
-        "Enrolled students",
-        people.length
-          ? people
-              .map(
-                (p) =>
-                  `<div class="between"><span>${esc(p.name)} (${esc(p.user)})</span>${button("remove", "Remove", "", "", `data-id="${id}" data-person="${p.id}" aria-label="Remove ${esc(p.name)}"`)}</div>`,
-              )
-              .join("")
-          : "<p>No students have joined this course yet.</p>",
+        "Students",
+        `<h3>Enrolled</h3>${
+          people.length
+            ? people
+                .map(
+                  (p) =>
+                    `<div class="between"><span>${esc(p.name)} (${esc(p.user)})</span>${button("remove", "Remove", "", "", `data-id="${id}" data-person="${p.id}" aria-label="Remove ${esc(p.name)}"`)}</div>`,
+                )
+                .join("")
+            : "<p>No students have joined this course yet.</p>"
+        }
+        ${
+          invited.length
+            ? `<h3>Invited, not yet joined</h3>${invited
+                .map(
+                  (i) =>
+                    `<div class="between"><span>${esc(i.name)} <span class="minor">(until ${time(i.expires)})</span></span>${button("uninvite", "Cancel", "", "", `data-id="${id}" data-invite="${i.id}" aria-label="Cancel invitation for ${esc(i.name)}"`)}</div>`,
+                )
+                .join("")}`
+            : ""
+        }
+        <h3>Invite a student</h3>
+        <p>Newsoft Learn is by invitation only. Each invitation is a private link that works once and expires after 14 days. The student creates their own account and joins this course.</p>
+        <form id="invite" data-course="${id}"><label for="inviteName">Student's name</label><input id="inviteName" name="name" maxlength="120" autocomplete="off" required>
+        <label for="inviteEmail">Email address (optional)</label><input id="inviteEmail" name="email" type="email" maxlength="254" autocomplete="off">
+        <button class="primary wide">${icon("Users")} Create invitation</button></form>
+        <div id="inviteResult" tabindex="-1"></div>`,
       );
       break;
     }
+    case "uninvite":
+      await api("uninvite", { invitation: +el.dataset.invite });
+      notify("Invitation cancelled.");
+      await run("roster", el);
+      break;
     case "remove":
     case "rotate":
       modal(
@@ -1119,6 +1145,14 @@ document.addEventListener("submit", async (e) => {
       const r = await api("publish", { ...input, course: +input.course });
       go("read/" + r.book);
       notify("Reading published.");
+    } else if (form.id === "invite") {
+      const r = await api("invite", { ...input, course: +form.dataset.course });
+      form.reset();
+      const box = $("#inviteResult");
+      box.innerHTML = `<p><strong>Invitation created${r.emailed ? " and emailed" : ""}.</strong> ${r.emailed ? "You can also send the link yourself." : "Copy the link now and send it privately to the student."} It is shown only once.</p>
+        <p class="linkbox">${esc(r.link)}</p>${button("copy", "Copy invitation link", "Copy", "outline", `data-code="${esc(r.link)}" data-what="Invitation link copied. Send it privately to the student."`)}`;
+      box.focus();
+      notify("Invitation created.");
     } else if (form.id === "revise") {
       await api("revise", { ...input, book: item.id });
       go("read/" + item.id);

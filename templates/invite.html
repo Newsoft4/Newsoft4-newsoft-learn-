@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block title %}Accept your invitation{% endblock %}
+{% block body %}<h1>Accept your invitation</h1>
+<p>{% if invite.role == "admin" %}You are invited to administer Newsoft Learn.{% else %}You are invited to join Newsoft Learn as a {{ invite.get_role_display|lower }} at {{ invite.institution }}{% if invite.course %}, for {{ invite.course.code }} {{ invite.course.title }}{% endif %}.{% endif %}</p>
+<p>Create your account below. Choose a password of at least 12 characters that only you know. A short sentence that you can remember works well.</p>
+<form method="post">{% csrf_token %}
+{% if form.errors %}<div class="warning" role="alert">Check the details below, then try again.</div>{% endif %}
+{{ form.as_p }}
+<button class="primary wide">Create my account</button></form>
+<p>This link works once and expires on {{ invite.expires|date:"j F Y" }}. Read the <a href="/privacy/">privacy notice</a>.</p>{% endblock %}

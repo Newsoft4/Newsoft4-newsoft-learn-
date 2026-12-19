@@ -12,7 +12,7 @@
 <p>You can change between the two roles at any time from the bottom of each page. Ask a question as the student, then answer it as the lecturer.</p>
 {% else %}
 <h1>Sign in</h1>
-<p>Use the account provided by your university or college.</p>
+<p>Newsoft Learn is open by invitation only. If you have an invitation, open its private link to create your account, then sign in here.</p>
 <form method="post" action="/login/">
 {% csrf_token %}
 {% if form.errors %}<div class="warning" role="alert">Sign-in failed. Check your username and password or contact your institution.</div>{% endif %}
@@ -22,7 +22,7 @@
 <input name="next" type="hidden" value="{{ next }}">
 <button class="primary wide">Sign in</button>
 </form>
-<p>Need a password reset? Contact your institution’s learning support team.</p>
+<p>No invitation, or need a password reset? Contact your lecturer or your institution’s learning support team.</p>
 <a href="/login/?next=/text/">Sign in to the text-only library</a>
 {% endif %}
 {% endblock %}

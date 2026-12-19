@@ -2,8 +2,8 @@
  "openapi": "3.1.0",
  "info": {
   "title": "Newsoft Learn API",
-  "version": "1.2.0",
-  "description": "University and college pilot. Hosted only at https://www.learn.newsoftplc.net. Requests under any other host name are refused, and no cross-origin access is offered. Same-origin session authentication with cookie-based CSRF protection. No static API key is issued. Example records are fictional. Use the exact paths including final slashes. All section and audio part indexes start at zero."
+  "version": "1.3.0",
+  "description": "University and college pilot. Hosted only at https://www.learn.newsoftplc.net. Requests under any other host name are refused, and no cross-origin access is offered. Accounts are created by invitation only; there is no public registration. Same-origin session authentication with cookie-based CSRF protection. No static API key is issued. Example records are fictional. Use the exact paths including final slashes. All section and audio part indexes start at zero."
  },
  "servers": [
   {
@@ -2770,6 +2770,231 @@
       "Session": []
      }
     ]
+   }
+  },
+  "/api/invite/": {
+   "post": {
+    "operationId": "inviteStudent",
+    "tags": [
+     "Lecturer"
+    ],
+    "summary": "Invite a student to a course",
+    "description": "Lecturers only. Creates a single-use invitation that expires after 14 days. The link is returned once and only its hash is stored. The student creates their own account and joins the course. It is emailed when a mail server is configured and an address is given.",
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object"
+        },
+        "example": {
+         "link": "https://www.learn.newsoftplc.net/invite/EXAMPLE/",
+         "expires": "2027-01-02T12:00:00Z",
+         "emailed": false
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Invalid request, missing field or failed document conversion.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Session absent or expired.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Account lacks learning access, or the CSRF check failed. The CSRF error page is HTML.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       },
+       "text/html": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Resource or action unavailable for this account.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "413": {
+      "description": "Request exceeds the total upload limit.",
+      "content": {
+       "text/html": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "Session": [],
+      "CsrfCookie": [],
+      "CsrfHeader": []
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "course"
+        ],
+        "properties": {
+         "course": {
+          "type": "integer"
+         },
+         "name": {
+          "type": "string",
+          "maxLength": 120
+         },
+         "email": {
+          "type": "string",
+          "format": "email"
+         }
+        }
+       },
+       "example": {
+        "course": 7,
+        "name": "Ada Student"
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/uninvite/": {
+   "post": {
+    "operationId": "cancelInvitation",
+    "tags": [
+     "Lecturer"
+    ],
+    "summary": "Cancel an unused invitation",
+    "description": "Lecturers only, for invitations to their own courses.",
+    "responses": {
+     "200": {
+      "description": "Success.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object"
+        },
+        "example": {}
+       }
+      }
+     },
+     "400": {
+      "description": "Invalid request, missing field or failed document conversion.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Session absent or expired.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Account lacks learning access, or the CSRF check failed. The CSRF error page is HTML.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       },
+       "text/html": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Resource or action unavailable for this account.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "413": {
+      "description": "Request exceeds the total upload limit.",
+      "content": {
+       "text/html": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "Session": [],
+      "CsrfCookie": [],
+      "CsrfHeader": []
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "invitation"
+        ],
+        "properties": {
+         "invitation": {
+          "type": "integer"
+         }
+        }
+       },
+       "example": {
+        "invitation": 12
+       }
+      }
+     }
+    }
    }
   }
  }

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.0 · 19 December 2026
+
+- **Invitation only.** There is no public registration and no public demonstration on the private server. Administrators invite lecturers, students and other administrators; lecturers invite students to their own courses. Each invitation is a private link that works once and expires after 14 days. Only a hash of the link is stored.
+- The first administrator is created from a single-use link printed by the installer, so no password is ever issued by an operator.
+- Invitations are emailed when a mail server is configured (`EMAIL_HOST`); otherwise the inviter copies the link.
+- The private server now keeps accounts in a local PostgreSQL database created by the installer.
+- The mobile number was removed from every page and setting.
+
 ## 1.2.0 · 19 December 2026
 
 - The published service answers at `https://www.learn.newsoftplc.net` only. Other host names are refused and the bare name redirects.

@@ -1,7 +1,10 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 
-from .models import AuditEvent, Course, Institution, Person, audit
+from django.contrib import messages
+from django.utils.html import format_html
+
+from .models import AuditEvent, Course, Institution, Invitation, Person, audit
 
 admin.site.site_header = "Newsoft Learn administration"
 admin.site.register(Institution)
@@ -76,3 +79,46 @@ class Audit(admin.ModelAdmin):
 
     def has_delete_permission(self, request, obj=None):
         return False
+
+
+@admin.register(Invitation)
+class Invitations(admin.ModelAdmin):
+    """Administrators invite lecturers, students and other administrators here."""
+
+    list_display = ["__str__", "role", "institution", "course", "state", "expires"]
+    list_filter = ["role", "institution"]
+    fields = ["role", "institution", "course", "name", "email"]
+    actions = ["cancel"]
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def save_model(self, request, obj, form, change):
+        from .views import invite_link, send_invitation
+
+        invite, token = Invitation.issue(
+            role=obj.role,
+            institution=obj.institution,
+            course=obj.course,
+            name=obj.name,
+            email=obj.email,
+            created_by=request.user,
+        )
+        obj.pk = invite.pk
+        link = invite_link(request, token)
+        sent = send_invitation(invite, link)
+        audit(request.user, "invitation_created", invite.role)
+        messages.warning(
+            request,
+            format_html(
+                "Copy this private link now. It is shown once, works once and "
+                "expires in {} days{}: <strong>{}</strong>",
+                Invitation.DAYS,
+                ". It was also emailed" if sent else "",
+                link,
+            ),
+        )
+
+    @admin.action(description="Cancel selected invitations")
+    def cancel(self, request, queryset):
+        queryset.filter(used_at=None).update(revoked=True)

@@ -172,6 +172,12 @@ async function simulate(path, input = {}) {
     if (!/\.txt$/i.test(f.name)) throw Error("Use a .txt file in this demo.");
     return { text: await f.text() };
   }
+  if (action === "invite")
+    return {
+      link: "https://www.learn.newsoftplc.net/invite/example-only/",
+      emailed: false,
+    };
+  if (action === "uninvite") return {};
   if (action === "export")
     return {
       profile: { name: asTeacher ? teacherName : studentName, role },

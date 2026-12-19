@@ -10,6 +10,7 @@ urlpatterns = [
     path("logout/", auth.LogoutView.as_view(), name="logout"),
     path("password/", views.Password.as_view(), name="password_change"),
     path("demo/", views.demo_enter),
+    path("invite/<str:token>/", views.accept),
     path("privacy/", views.privacy),
     path("speech/<int:pk>/<int:section>/<int:part>/", views.speech),
     path("health/", views.health),

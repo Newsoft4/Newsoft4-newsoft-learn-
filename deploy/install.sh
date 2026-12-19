@@ -68,9 +68,29 @@ else
 fi
 chmod 750 "$DIR"
 
+say "Preparing PostgreSQL"
+# Real accounts are kept in a local PostgreSQL database that only the "learn"
+# system user can open. It has no password and is not reachable from outside.
+[ -f "$DIR/.env" ] || runuser -u learn -- bash -c "cd '$DIR' && cp deploy/env.example .env && chmod 600 .env"
+if grep -q '^DATABASE_URL=postgresql:///newsoft_learn' "$DIR/.env"; then
+  if command -v apt-get >/dev/null; then
+    apt-get install -y postgresql
+  else
+    dnf install -y postgresql-server
+    [ -f /var/lib/pgsql/data/PG_VERSION ] || postgresql-setup --initdb
+  fi
+  systemctl enable --now postgresql
+  cd /tmp
+  runuser -u postgres -- psql -tAc "SELECT 1 FROM pg_roles WHERE rolname='learn'" | grep -q 1 \
+    || runuser -u postgres -- createuser learn
+  runuser -u postgres -- psql -tAc "SELECT 1 FROM pg_database WHERE datname='newsoft_learn'" | grep -q 1 \
+    || runuser -u postgres -- createdb --owner=learn --encoding=UTF8 --template=template0 newsoft_learn
+  cd - >/dev/null
+fi
+
 say "Preparing Python and the database"
 [ -d "$DIR/.venv" ] || runuser -u learn -- "$PY" -m venv "$DIR/.venv"
-runuser -u learn -- bash -c "cd '$DIR' && source .venv/bin/activate && bash deploy/setup.sh"
+runuser -u learn -- bash -c "cd '$DIR' && source .venv/bin/activate && SKIP_FIRST_ADMIN=1 bash deploy/setup.sh"
 
 say "Starting the service"
 cat > /etc/systemd/system/newsoft-learn.service <<UNIT
@@ -132,7 +152,7 @@ for name in "$HOST" "$ALIAS"; do
 done
 if [ "$ready" = "1" ]; then
   certbot --nginx -d "$HOST" -d "$ALIAS" --redirect --non-interactive --agree-tos -m "$EMAIL"
-  say "Done. Open https://$HOST/health/ and then https://$HOST/"
+  say "Done. https://$HOST/health/ should return OK."
 else
   cat <<NOTE
 
@@ -144,4 +164,10 @@ Add these two DNS records in the newsoftplc.net zone:
 
 Wait until they resolve, then run this installer again to add HTTPS.
 NOTE
+fi
+
+# Shown once: the private link with which the first administrator creates
+# their own account. Nothing is printed when an administrator already exists.
+if ! grep -q '^DEMO_MODE=1' "$DIR/.env"; then
+  runuser -u learn -- bash -c "cd '$DIR' && source .venv/bin/activate && python manage.py invite --role admin --first-admin"
 fi

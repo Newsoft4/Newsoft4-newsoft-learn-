@@ -538,3 +538,143 @@ class ReleaseTests(LearnTests):
             spec = self.client.get("/api/openapi.json", HTTP_HOST=host).json()
             self.assertEqual(spec["servers"], [{"url": "https://" + host}])
             self.assertIn("/api/state/", spec["paths"])
+
+    def test_invitation_only(self):
+        from django.core import mail
+
+        from .models import Invitation
+
+        # A lecturer invites a student to a course; nobody else can.
+        for u in self.student, self.t2:
+            self.assertEqual(
+                self.post(u, "invite", course=self.c.pk, name="X").status_code, 404
+            )
+        self.assertEqual(self.post(self.t, "invite", course=self.c.pk).status_code, 400)
+        with self.settings(EMAIL_HOST="mail.example"):
+            r = self.post(
+                self.t,
+                "invite",
+                course=self.c.pk,
+                name="Halima Sani",
+                email="halima@example.edu.ng",
+            ).json()
+        self.assertTrue(r["emailed"])
+        self.assertIn(r["link"], mail.outbox[0].body)
+        path = "/" + r["link"].split("/", 3)[3]
+        token = path.split("/")[2]
+        # Only a hash of the link is stored.
+        self.assertFalse(Invitation.objects.filter(digest=token).exists())
+        self.client.force_login(self.t)
+        roster = self.client.get(f"/api/roster/{self.c.pk}/").json()
+        self.assertEqual(roster["invited"][0]["name"], "Halima Sani")
+        # There is no sign-up without a valid link.
+        anon = Client()
+        self.assertEqual(anon.get("/invite/not-a-real-link/").status_code, 404)
+        self.assertContains(anon.get(path), "POL 101")
+        weak = anon.post(
+            path,
+            {
+                "first_name": "Halima",
+                "last_name": "Sani",
+                "username": "halima",
+                "password1": "short",
+                "password2": "short",
+            },
+        )
+        self.assertEqual(weak.status_code, 200)
+        self.assertFalse(Person.objects.filter(username="halima").exists())
+        done = anon.post(
+            path,
+            {
+                "first_name": "Halima",
+                "last_name": "Sani",
+                "username": "halima",
+                "password1": "a quiet reading room 9",
+                "password2": "a quiet reading room 9",
+            },
+        )
+        self.assertRedirects(done, "/", fetch_redirect_response=False)
+        halima = Person.objects.get(username="halima")
+        self.assertEqual((halima.role, halima.institution), ("student", self.uni))
+        self.assertFalse(halima.is_staff or halima.is_superuser)
+        self.assertIn(halima, self.c.students.all())
+        self.assertEqual(len(anon.get("/api/state/").json()["books"]), 1)
+        # The link works once.
+        self.assertEqual(Client().get(path).status_code, 404)
+        # Cancelled and expired invitations stop working.
+        link = self.post(self.t, "invite", course=self.c.pk, name="Late").json()["link"]
+        path = "/" + link.split("/", 3)[3]
+        invite = Invitation.objects.get(name="Late")
+        self.assertEqual(
+            self.post(self.t2, "uninvite", invitation=invite.pk).status_code, 404
+        )
+        self.assertEqual(
+            self.post(self.t, "uninvite", invitation=invite.pk).status_code, 200
+        )
+        self.assertEqual(Client().get(path).status_code, 404)
+        invite, token = Invitation.issue(
+            role="lecturer",
+            institution=self.uni,
+            expires=timezone.now() - timedelta(minutes=1),
+        )
+        self.assertEqual(Client().get(f"/invite/{token}/").status_code, 404)
+        with self.settings(DEMO=True):
+            invite, token = Invitation.issue(role="lecturer", institution=self.uni)
+            self.assertEqual(Client().get(f"/invite/{token}/").status_code, 404)
+
+    def test_administrators_invite_lecturers_and_first_admin(self):
+        from io import StringIO
+
+        from django.core.management import call_command
+
+        from .models import Invitation
+
+        Person.objects.filter(is_superuser=True).delete()
+        out = StringIO()
+        call_command("invite", role="admin", first_admin=True, stdout=out)
+        path = "/invite/" + out.getvalue().split("/invite/")[1].split("/")[0] + "/"
+        again = StringIO()
+        call_command("invite", role="admin", first_admin=True, stdout=again)
+        self.assertEqual(again.getvalue(), "")
+        c = Client()
+        c.post(
+            path,
+            {
+                "first_name": "Site",
+                "last_name": "Owner",
+                "username": "owner",
+                "password1": "the first key to the door 1",
+                "password2": "the first key to the door 1",
+            },
+        )
+        owner = Person.objects.get(username="owner")
+        self.assertTrue(owner.is_superuser and owner.is_staff)
+        r = c.post(
+            "/admin/classroom/invitation/add/",
+            {
+                "role": "lecturer",
+                "institution": self.uni.pk,
+                "name": "Dr New",
+                "email": "",
+                "_save": "Save",
+            },
+            follow=True,
+        )
+        text = r.content.decode()
+        self.assertIn("/invite/", text)
+        token = text.split("/invite/")[1].split("/")[0]
+        lecturer = Client()
+        lecturer.post(
+            f"/invite/{token}/",
+            {
+                "first_name": "Ngozi",
+                "last_name": "New",
+                "username": "dr-new",
+                "password1": "lecture notes in order 7",
+                "password2": "lecture notes in order 7",
+            },
+        )
+        new = Person.objects.get(username="dr-new")
+        self.assertEqual((new.role, new.institution), ("lecturer", self.uni))
+        self.assertFalse(new.is_superuser)
+        self.assertEqual(Invitation.objects.get(name="Dr New").state, "accepted")

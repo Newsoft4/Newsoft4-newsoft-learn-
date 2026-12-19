@@ -4,7 +4,7 @@ from django.core.management.base import BaseCommand
 from django.db.models import Max
 from django.utils import timezone
 
-from classroom.models import AuditEvent, Progress, Thread, audit
+from classroom.models import AuditEvent, Invitation, Progress, Thread, audit
 
 
 class Command(BaseCommand):
@@ -36,6 +36,7 @@ class Command(BaseCommand):
             self.stdout.write("Nothing was deleted. Add --apply to delete.")
             return
         threads.delete()
+        Invitation.objects.filter(expires__lt=cutoff).delete()
         progress.delete()
         events.delete()
         audit(None, "retention_applied", "%d days: %d/%d/%d" % ((days,) + found))

@@ -834,3 +834,39 @@ class GuideAndBooksTests(TestCase):
     def test_institution_types(self):
         self.assertEqual(self.poly.get_kind_display(), "Polytechnic")
         self.assertEqual(Institution.objects.create(name="U").kind, "university")
+
+
+class PublicPagesTests(TestCase):
+    def test_public_website_and_manuals(self):
+        home = Client().get("/")
+        self.assertEqual(home.status_code, 200)
+        html = home.content.decode()
+        self.assertEqual(html.count("<h1"), 1)
+        for words in ("tertiary institutions in Nigeria", 'href="/login/"',
+                      'href="/manual/students/"', 'href="/manual/lecturers/"',
+                      'href="/guide/"', "enquiry@new-soft-group.net", "pilot"):
+            self.assertIn(words, html)
+        self.assertNotIn("demonstration", html.lower())
+        self.assertNotIn("Enter as a student", html)
+        for path, words in (
+            ("/help/", "User manual for lecturers"),
+            ("/manual/students/", "Send reason to my lecturer"),
+            ("/manual/lecturers/", "Check structure"),
+        ):
+            page = Client().get(path)
+            self.assertEqual(page.status_code, 200, path)
+            self.assertContains(page, words)
+            self.assertEqual(page.content.decode().count("<h1"), 1)
+        self.assertEqual(Client().get("/manual/others/").status_code, 404)
+        # Everything with records stays behind sign-in.
+        for path in ("/courses/", "/books/", "/department/", "/text/", "/display/"):
+            self.assertEqual(Client().get(path).status_code, 302, path)
+
+    def test_no_demo_or_replit_configuration_is_shipped(self):
+        from pathlib import Path
+        from django.conf import settings
+
+        root = Path(settings.BASE_DIR)
+        self.assertFalse((root / ".replit").exists())
+        self.assertFalse(settings.DEMO)
+        self.assertIn("DEMO_MODE=0", (root / "deploy/env.example").read_text())

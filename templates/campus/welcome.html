@@ -1,0 +1,44 @@
+{% extends 'campus/base.html' %}
+{% block title %}Accessible learning for tertiary institutions in Nigeria{% endblock %}
+{% block body %}
+<div class="hero-public">
+<h1>Learn App</h1>
+<p class="lead">Online learning for tertiary institutions in Nigeria, built first for blind and low-vision students and usable by every student.</p>
+<p class="actions"><a class="btn primary big" href="/login/">Sign in</a> <a class="btn big" href="/guide/">Guide for blind and low-vision users</a></p>
+<p class="meta">Learn App is in its pilot phase. Accounts are by invitation from your institution.</p>
+</div>
+
+<section aria-labelledby="h-what"><h2 id="h-what">What students and lecturers can do</h2>
+<ul class="tiles features">
+<li class="card"><h3>Read or listen</h3><p>Course readings as clear text that a screen reader or braille display can follow, with read-aloud built in and a text-only version for slow connections.</p></li>
+<li class="card"><h3>Live classes</h3><p>Join a live class with one button. Attendance is recorded, and a student who cannot attend can tell the lecturer why, privately.</p></li>
+<li class="card"><h3>Recordings</h3><p>Video and audio lectures. Every recording has a written transcript or description.</p></li>
+<li class="card"><h3>Discussions and questions</h3><p>Class discussions for each course, and private questions from a student to the lecturer.</p></li>
+<li class="card"><h3>Assignments and grades</h3><p>Hand in work as typed text, a document, a braille file or a voice recording. Each student sees only their own marks.</p></li>
+<li class="card"><h3>Free books</h3><p>A library of free textbooks, audiobooks, journals and course materials for every institution.</p></li>
+</ul></section>
+
+<section aria-labelledby="h-who"><h2 id="h-who">Who it is for</h2>
+<p>Universities, polytechnics, monotechnics, colleges of education and colleges of health in Nigeria. Every page works with TalkBack on Android, VoiceOver on iPhone, and NVDA or JAWS on a computer, with the keyboard alone, and with large text or high contrast. It works in a browser and can be <a href="/install/">installed on a phone or computer</a>.</p></section>
+
+<section aria-labelledby="h-join"><h2 id="h-join">How to join</h2>
+<ol>
+<li><strong>Institutions:</strong> write to <a href="mailto:{{ CONTACT.email }}">{{ CONTACT.email }}</a> to take part in the pilot. We add your institution and its departments.</li>
+<li><strong>Heads of Department</strong> receive an invitation and invite their lecturers, one at a time or as a full list.</li>
+<li><strong>Lecturers</strong> create their courses and invite their students.</li>
+<li><strong>Students</strong> open the private link from their lecturer, create an account and sign in.</li>
+</ol>
+<p>There is no public registration. This protects students’ records and keeps each class private.</p></section>
+
+<section aria-labelledby="h-help"><h2 id="h-help">Help and manuals</h2>
+<ul>
+<li><a href="/guide/">How to use Learn App if you are blind or have low vision</a></li>
+<li><a href="/manual/students/">User manual for students</a></li>
+<li><a href="/manual/lecturers/">User manual for lecturers</a></li>
+<li><a href="/install/">Install the app on iPhone, Android or a computer</a></li>
+<li><a href="/privacy/">Privacy notice</a></li>
+</ul></section>
+
+<section aria-labelledby="h-contact"><h2 id="h-contact">Contact</h2>
+<p>Enquiries about the pilot, and reports of anything that is hard to use: <a href="mailto:{{ CONTACT.email }}">{{ CONTACT.email }}</a>.</p></section>
+{% endblock %}

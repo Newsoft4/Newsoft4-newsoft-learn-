@@ -1,0 +1,14 @@
+{% extends 'campus/base.html' %}
+{% block title %}Help and manuals{% endblock %}
+{% block body %}
+<h1>Help and manuals</h1>
+<p>These pages are open to everyone and can be read aloud, printed or saved.</p>
+<ul class="rows">
+<li><a href="/guide/">Guide for blind and low-vision users</a><br><span class="meta">Turning on a screen reader, how pages are arranged, keys and gestures.</span></li>
+<li><a href="/manual/students/">User manual for students</a><br><span class="meta">Your account, readings, live classes, discussions, assignments, grades and free books.</span></li>
+<li><a href="/manual/lecturers/">User manual for lecturers</a><br><span class="meta">Courses, inviting students, readings, recordings, live classes, attendance, marking and free books.</span></li>
+<li><a href="/install/">Install the app</a><br><span class="meta">iPhone, Android, Windows, Mac and Chromebook.</span></li>
+<li><a href="/privacy/">Privacy notice</a><br><span class="meta">What Learn App keeps about you and why.</span></li>
+</ul>
+<p>Still stuck? Students should first ask their lecturer through Messages. Anyone can write to <a href="mailto:{{ CONTACT.email }}">{{ CONTACT.email }}</a>. Say which page you were on and what device you were using.</p>
+{% endblock %}

@@ -66,7 +66,7 @@ class OneAddress:
 class FirstPassword:
     """Hold an account on the password page until its issued password is replaced."""
 
-    open_paths = ("/password/", "/logout/", "/privacy/", "/guide/", "/health/", "/static/")
+    open_paths = ("/password/", "/logout/", "/privacy/", "/guide/", "/help/", "/manual/", "/health/", "/static/")
 
     def __init__(self, get_response):
         self.get_response = get_response
@@ -91,4 +91,5 @@ def site(request):
         "DEMO": settings.DEMO,
         "CONTACT": settings.CONTACT,
         "LIVE_SERVER": settings.LIVE_SERVER,
+        "ADDRESS": settings.SITE_HOST or request.get_host(),
     }

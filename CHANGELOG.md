@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.2.0 · 20 December 2026: live pilot, publishing from GitHub, manuals
+
+- **Live pilot.** The Replit configuration, the demonstration builder and the old pilot guide are removed. The repository ships no demonstration set-up; `DEMO_MODE` stays 0.
+- **Public website** at `/`: what Learn App is, who it is for, how to join, help and contact, open without sign-in. Sign-in moved to its own button; everything with records stays behind sign-in.
+- **User manuals**, open to everyone and printable: students at `/manual/students/`, lecturers at `/manual/lecturers/`, with a help index at `/help/`.
+- **Publishing from GitHub without Replit.** `.github/workflows/tests.yml` runs the tests on every commit. `.github/workflows/publish.yml` then runs the new `deploy/update.sh` on the server over SSH (backup, update, database changes, restart, health check, return to the previous code if the service does not answer).
+- `PILOT.md`: checklist for starting the pilot. `README.md` rewritten, with a map of every editable HTML page.
+
 ## 2.1.0 · 20 December 2026: guide for blind users and Free books
 
 - **Guide for blind and low-vision users** at `/guide/`, open without signing in and linked from the sign-in page, every page footer, invitations and the Accessibility page. It covers turning on a screen reader, how pages are arranged, keys and gestures for NVDA, JAWS, TalkBack and VoiceOver, creating an account, reading and listening, live classes, the private reason for absence, assignments, grades and Free books, with a section for lecturers on publishing material a screen reader can read.

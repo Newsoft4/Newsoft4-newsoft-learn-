@@ -80,3 +80,16 @@ Not verified:
 - The guide has not been read through by blind users with TalkBack, VoiceOver, NVDA or JAWS. The key and gesture lists follow those products' standard commands, which can differ between versions.
 - The ten collections are run by other organisations. Their addresses were correct when added; how well each site and each book works with a screen reader was not tested, and many of their PDFs may be hard to read.
 - Whether each book a lecturer adds is really free to share. The form asks for confirmation; an administrator can remove any entry.
+
+## Release 2.2 checks (20 December 2026)
+
+Verified:
+- 57 Django tests pass on SQLite and on PostgreSQL 16. The 2 new tests cover the public website, help index and both manuals being open to visitors with one main heading each, record pages staying behind sign-in, and no Replit or demonstration configuration being shipped.
+- A Chrome walkthrough covered 16 page states: the website page, help index, both manuals, the guide and sign-in on a 375 pixel phone and a desktop, plus signed-in, dark, high-contrast and extra-large text states. axe-core reported no violations, no horizontal overflow, one main heading per page, no skipped heading levels and no broken in-page links. All 11 internal links on the public pages answered.
+- The production server was rehearsed: the website, help, manuals, guide and sign-in returned 200 at `www.learn.newsoftplc.net`; Free books and Courses redirected visitors to sign-in; the name without `www` redirected; another host name returned 400; the word “demo” does not appear on the website page.
+- `deploy/update.sh` was rehearsed on a copy installed at release 2.1: it backed up the database, moved to 2.2, applied settings checks, and on a second run reported nothing to do.
+- The manuals and the guide print to tagged PDF from the live pages.
+
+Not verified:
+- The GitHub workflows have not run against the real server: the SSH step, the limited key, and the service restart and return-to-previous-code path in `update.sh` need a real server with systemd.
+- The manuals have not been read by lecturers or students in the pilot. Button names were checked against the application's pages.

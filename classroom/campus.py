@@ -1479,3 +1479,16 @@ def book_remove(request, item):
     audit(u, "book_removed", title)
     messages.success(request, "“%s” was removed from Free books." % title)
     return redirect("/books/")
+
+
+# ------------------------------------------------ public help pages
+
+
+def help_index(request):
+    return render(request, "campus/help.html", {"tab": "help"})
+
+
+def manual(request, who):
+    if who not in ("students", "lecturers"):
+        raise Http404
+    return render(request, "campus/manual_%s.html" % who, {"tab": "help"})

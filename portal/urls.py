@@ -46,6 +46,8 @@ urlpatterns = [
     path("c/<int:pk>/grades/", campus.grades),
     path("department/", campus.department),
     path("guide/", campus.guide),
+    path("help/", campus.help_index),
+    path("manual/<slug:who>/", campus.manual),
     path("books/", campus.books),
     path("books/new/", campus.book_new),
     path("books/<int:item>/file/", campus.book_file),

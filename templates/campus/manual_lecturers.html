@@ -1,0 +1,133 @@
+{% extends 'campus/base.html' %}
+{% block title %}User manual for lecturers{% endblock %}
+{% block body %}
+<p class="noprint"><a href="/help/">Help and manuals</a></p>
+<h1>Learn App: user manual for lecturers</h1>
+<p>This manual explains every part of Learn App that a lecturer uses. Learn App is built first for blind and low-vision students, so what you publish must be readable by a screen reader. Section 4 explains how.</p>
+<nav aria-label="Contents"><ol class="contents">
+<li><a href="#l1">Create your account and sign in</a></li><li><a href="#l2">Create a course</a></li><li><a href="#l3">Bring students into the course</a></li><li><a href="#l4">Publish a reading</a></li><li><a href="#l5">Answer students’ questions</a></li><li><a href="#l6">Course tools</a></li><li><a href="#l7">Announcements</a></li><li><a href="#l8">Recordings</a></li><li><a href="#l9">Live classes</a></li><li><a href="#l10">Attendance and reasons for absence</a></li><li><a href="#l11">Discussions</a></li><li><a href="#l12">Assignments and marking</a></li><li><a href="#l13">Grades</a></li><li><a href="#l14">Free books</a></li><li><a href="#l15">Teaching blind and low-vision students well</a></li><li><a href="#l16">Privacy and your responsibilities</a></li><li><a href="#l17">Problems and answers</a></li>
+</ol></nav>
+
+<section aria-labelledby="l1"><h2 id="l1">1. Create your account and sign in</h2>
+<ol>
+<li>Your Head of Department sends you a private invitation link. It works once and expires after 14 days.</li>
+<li>Open it, type your first name, last name, email address and a username, and choose a password of at least 12 characters.</li>
+<li>Select <strong>Create my account</strong>. Afterwards open {{ ADDRESS }} in your browser and sign in with your email address or username.</li>
+</ol>
+<p>To change your password, open your account on the Home page (the button with your initials) and select Change password. Always sign out on a shared computer.</p></section>
+
+<section aria-labelledby="l2"><h2 id="l2">2. Create a course</h2>
+<ol>
+<li>On the Home page select <strong>Create course</strong>.</li>
+<li>Type the course code, for example POL 101, and the course title.</li>
+<li>Confirm. The course appears on Home with three controls: <strong>Course tools</strong>, <strong>Add material</strong> and <strong>Students</strong>.</li>
+</ol></section>
+
+<section aria-labelledby="l3"><h2 id="l3">3. Bring students into the course</h2>
+<p>Students cannot register themselves. You bring them in, in one of two ways.</p>
+<h3>Invite a new student</h3>
+<ol>
+<li>On the course select <strong>Students</strong>.</li>
+<li>Type the student’s name and create the invitation.</li>
+<li>Select <strong>Copy invitation link</strong> and send the link to that student privately, by their own email or phone. Each link is for one student, works once and expires after 14 days.</li>
+</ol>
+<h3>Add a student who already has an account</h3>
+<p>Give the student the course <strong>join code</strong> shown on the course on your Home page. <strong>Copy code</strong> copies it. The student selects Join course and types it. If the code spreads beyond your class, select <strong>Change code</strong>; the old code stops working.</p>
+<h3>Remove a student</h3>
+<p>In the Students list select Remove beside the name. The student loses access to the course and its messages, and the join code changes so that the student cannot return with the old one.</p></section>
+
+<section aria-labelledby="l4"><h2 id="l4">4. Publish a reading</h2>
+<ol>
+<li>Select <strong>Add material</strong> and choose the course.</li>
+<li>Give the reading a title.</li>
+<li>Type or paste the text into <strong>Reading text</strong>. Or choose a Word (DOCX), PDF or text file of up to 5 MB and select <strong>Insert text</strong>; then check the inserted text carefully.</li>
+<li>Begin each section with <kbd>#</kbd>, a space and its heading on a new line. Leave a blank line between paragraphs. For example: <kbd># Introduction</kbd>.</li>
+<li>Select <strong>Check structure</strong>. It lists the sections in reading order and tells you what needs correcting.</li>
+<li>Select <strong>Publish to course</strong>. Students can read it, and have it read aloud, at once.</li>
+</ol>
+<p>Open a published reading to <strong>Edit reading</strong>, or to <strong>Withdraw reading</strong> so that students no longer see it. <strong>Restore reading</strong> brings it back.</p>
+<p><strong>Important:</strong> a scanned PDF is a picture of a page. No text can be taken from it and a blind student cannot read it. Use the typed original.</p></section>
+
+<section aria-labelledby="l5"><h2 id="l5">5. Answer students’ questions</h2>
+<p>A student can ask a private question from any reading. Open <strong>Messages</strong>. <strong>Needs reply</strong> shows the conversations waiting for you. Open one, type your reply and send it. Each conversation is between you and one student; reply to students individually.</p></section>
+
+<section aria-labelledby="l6"><h2 id="l6">6. Course tools</h2>
+<p>Select <strong>Course tools</strong> on the course, or <strong>Courses</strong> in the menu. Each course has Overview, Readings, Recordings, Live classes, Discussions, Assignments and Grades.</p></section>
+
+<section aria-labelledby="l7"><h2 id="l7">7. Announcements</h2>
+<p>On Overview select <strong>New announcement</strong>, give a title and the message, and post it. Students see announcements at the top of the course. Select Remove to take one down.</p></section>
+
+<section aria-labelledby="l8"><h2 id="l8">8. Recordings</h2>
+<ol>
+<li>Open Recordings and select <strong>Add a recording</strong>.</li>
+<li>Give a title and, if you wish, what the recording covers.</li>
+<li>Upload a file of up to 300 MB (video: MP4 or WebM; audio: MP3, M4A, OGG or WAV), or give a link to the recording on another site.</li>
+<li>Write the <strong>transcript or full description</strong>. It is required. Write what is said, and describe what is shown and not said.</li>
+<li>If you have a captions file (WebVTT, ending .vtt), attach it to an uploaded video.</li>
+</ol>
+<p>Open a recording to hide it from students or show it again. Audio is much smaller than video; where the picture adds nothing, upload audio.</p></section>
+
+<section aria-labelledby="l9"><h2 id="l9">9. Live classes</h2>
+<ol>
+<li>Open Live classes and select <strong>Schedule a live class</strong>.</li>
+<li>Give the title, the date, the start time in West Africa Time and the length. Add notes for students if you wish.</li>
+<li>Leave the meeting link empty to use the built-in live room. Or give the link of another meeting service.</li>
+<li>On the day, open the class and select <strong>Open the live room</strong>, then enter the room. Enter a few minutes early: the first person to enter leads the room. From the room’s security options you can turn on the lobby and admit each student.</li>
+</ol>
+<p>Students can join from 15 minutes before the start. Keys in the room: <kbd>M</kbd> microphone, <kbd>V</kbd> camera, <kbd>R</kbd> raise hand, <kbd>C</kbd> chat. To call off a class select <strong>Cancel this class</strong>.</p></section>
+
+<section aria-labelledby="l10"><h2 id="l10">10. Attendance and reasons for absence</h2>
+<ul>
+<li>A student is marked present on selecting Join the live class.</li>
+<li>The class page shows the <strong>Attendance</strong> table. Use <strong>Mark present</strong> or <strong>Mark absent</strong> to correct a record, for example for a student who joined by another device.</li>
+<li>A student who cannot attend can send a <strong>reason for absence</strong>. It appears in the table and is visible to you only. Treat it as confidential.</li>
+<li><strong>Download attendance (CSV)</strong> gives a file for your records that opens in Excel.</li>
+</ul></section>
+
+<section aria-labelledby="l11"><h2 id="l11">11. Discussions</h2>
+<p>You and your students can start topics and reply. Inside a topic, <strong>Lecturer tools</strong> let you pin it to the top, close it to new replies, reopen it or remove the whole topic. You can remove a single reply; students then see that a reply was removed.</p></section>
+
+<section aria-labelledby="l12"><h2 id="l12">12. Assignments and marking</h2>
+<ol>
+<li>Open Assignments and set a new assignment: title, instructions, due date and time, and the marks available.</li>
+<li>Students hand in typed text or a file: a document, a braille file or an audio recording.</li>
+<li>Open the assignment to see each student’s work under <strong>Students’ work</strong>. Work handed in after the due time is labelled late.</li>
+<li>Type the mark and your feedback, and select <strong>Save mark</strong>. Once marked, the student can no longer change the work and sees the mark and feedback at once.</li>
+</ol></section>
+
+<section aria-labelledby="l13"><h2 id="l13">13. Grades</h2>
+<p><strong>Grades</strong> shows a table of every student and every assignment, with totals. “To mark” means work is waiting for you. <strong>Download grades (CSV)</strong> gives a file that opens in Excel. Each student sees only their own marks.</p></section>
+
+<section aria-labelledby="l14"><h2 id="l14">14. Free books</h2>
+<p><strong>Free books</strong> lists free collections for every institution. You can add a book for your own institution: select <strong>Add a free book</strong>, describe it, upload the file (up to 60 MB) or give a link, say why it is free to share, and tick the confirmation.</p>
+<p>Add only books in the public domain, books under an open licence, or your own work. Do not upload a textbook under ordinary copyright, even for teaching. You can remove what you added.</p></section>
+
+<section aria-labelledby="l15"><h2 id="l15">15. Teaching blind and low-vision students well</h2>
+<ul>
+<li>Publish text, not photographs or scans of text.</li>
+<li>Give every section a heading. Students move through a reading by heading.</li>
+<li>Put diagrams, charts, maps and formulas into words.</li>
+<li>In recordings and live classes, say aloud what you write or show. Say your name before you speak, and read out questions from the chat.</li>
+<li>Accept answers as typed text, braille file or voice recording, and allow extra time where your institution’s rules provide for it.</li>
+<li>Send invitations and marks privately, in a way the student can open alone.</li>
+<li>Ask your blind students what works. Their <a href="/guide/">guide</a> describes how they use each page.</li>
+</ul></section>
+
+<section aria-labelledby="l16"><h2 id="l16">16. Privacy and your responsibilities</h2>
+<ul>
+<li>You see your own students’ names, progress, questions, attendance, reasons for absence, work and marks. Use them only for teaching and do not share them outside your institution’s rules.</li>
+<li>Your Head of Department sees lecturers, course names and student numbers, not course content, marks or messages.</li>
+<li>Keep your password to yourself and sign out on shared computers.</li>
+<li>Publish only material you have the right to share with your class.</li>
+</ul></section>
+
+<section aria-labelledby="l17"><h2 id="l17">17. Problems and answers</h2>
+<dl class="faq">
+<dt>A student says the invitation link does not work.</dt><dd>It was used or has expired. Create a new invitation from Students.</dd>
+<dt>Insert text gave a jumble or nothing.</dt><dd>The file is probably scanned or has a complex layout. Paste the text from the original document instead.</dd>
+<dt>My recording will not upload.</dt><dd>It is over 300 MB or the connection dropped. Upload audio only, or put the video on another site and give the link.</dd>
+<dt>A student could not join a live class.</dt><dd>Check the time, and that the student selected Join the live class first. You can mark the student present afterwards.</dd>
+<dt>I marked the wrong mark.</dt><dd>Open the assignment, correct the mark and save again.</dd>
+<dt>Something else.</dt><dd>Ask your Head of Department, or write to <a href="mailto:{{ CONTACT.email }}">{{ CONTACT.email }}</a>.</dd>
+</dl></section>
+{% endblock %}

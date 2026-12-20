@@ -1722,3 +1722,75 @@ nav[aria-label="In this guide"] ul {
   list-style: none;
   padding: 0;
 }
+
+/* Release 2.2: public website, help and manuals */
+.hero-public {
+  padding: 1.5rem 0 0.5rem;
+}
+.hero-public h1 {
+  font-size: clamp(2.2rem, 6vw, 3.2rem);
+  margin-bottom: 0.4rem;
+}
+.lead {
+  font-size: 1.25rem;
+  max-width: 42rem;
+}
+.hero-public .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 1.2rem 0 0.8rem;
+}
+.features h3 {
+  margin: 0 0 0.3rem;
+}
+.contents {
+  columns: 18rem 2;
+  column-gap: 2.5rem;
+  padding-left: 1.6rem;
+}
+.contents li {
+  break-inside: avoid;
+  padding: 0.2rem 0;
+}
+.contents a {
+  display: inline-block;
+  min-height: 24px;
+}
+.faq dt {
+  font-weight: 700;
+  margin-top: 0.9rem;
+}
+.faq dd {
+  margin: 0.2rem 0 0;
+}
+@media print {
+  .skip,
+  header nav,
+  header .tools,
+  footer,
+  .noprint,
+  .notices {
+    display: none !important;
+  }
+  body.campus {
+    background: #fff;
+    color: #000;
+    font-size: 11.5pt;
+  }
+  .campus main {
+    max-width: none;
+    padding: 0;
+  }
+  .campus main section {
+    break-inside: auto;
+  }
+  h2,
+  h3,
+  dt {
+    break-after: avoid;
+  }
+  a {
+    color: #000;
+  }
+}

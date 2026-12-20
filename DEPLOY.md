@@ -39,6 +39,44 @@ curl -fsSL "$U/install.sh" | sudo bash
 
 This installs nginx, PostgreSQL and a Let's Encrypt certificate. It stops without changing anything on a cPanel server (use Option A) or when another web server holds port 80.
 
+## Publish from GitHub
+
+GitHub holds the code; the server runs it. After the first installation, changes are published in one of two ways.
+
+**By hand**, on the server as root:
+
+```
+bash /srv/newsoft-learn/deploy/update.sh
+```
+
+It backs up the database, fetches `main`, installs packages, applies database changes, restarts the service and checks `/health/`. If the service does not answer, it returns to the previous code.
+
+A server installed before release 2.2 does not have `update.sh` yet. Run the installer command from Option A once more; it is safe to repeat.
+
+**Automatically**, from GitHub Actions. The `Tests` workflow runs on every commit to `main`. When it passes, the `Publish` workflow runs `update.sh` on the server over SSH. Set it up once:
+
+1. On your own computer make a key used only for this: `ssh-keygen -t ed25519 -f learn-deploy -N ""`.
+2. On the server, add one line to `/root/.ssh/authorized_keys`. It limits the key to running the update and nothing else:
+
+   ```
+   command="bash /srv/newsoft-learn/deploy/update.sh",no-port-forwarding,no-agent-forwarding,no-X11-forwarding,no-pty ssh-ed25519 AAAA... learn-deploy
+   ```
+
+   Replace `ssh-ed25519 AAAA... learn-deploy` with the content of `learn-deploy.pub`.
+3. In the GitHub repository open Settings, Secrets and variables, Actions, and add:
+
+   | Secret | Value |
+   |---|---|
+   | `DEPLOY_HOST` | The server's IP address or name |
+   | `DEPLOY_SSH_KEY` | The whole content of the private file `learn-deploy` |
+   | `DEPLOY_KNOWN_HOSTS` | The output of `ssh-keyscan -t ed25519 SERVER` run from a trusted network |
+   | `DEPLOY_USER`, `DEPLOY_PORT` | Only if not `root` and `22` |
+
+4. Delete the private file from your computer once it is saved as a secret.
+5. In the Actions tab open Publish and select Run workflow to test it.
+
+Until `DEPLOY_HOST` and `DEPLOY_SSH_KEY` exist, the Publish workflow does nothing. If the server's SSH port is closed to the internet by a firewall, use the by-hand command instead. GitHub Pages cannot host Learn App, because it serves fixed files only and Learn App needs Python and a database.
+
 ## After it is live
 
 - `https://www.learn.newsoftplc.net/health/` returns `OK`. The first page is the sign-in page.

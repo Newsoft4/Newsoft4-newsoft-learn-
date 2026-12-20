@@ -1,0 +1,59 @@
+name: Publish
+
+# Publishes the latest code on main to the Learn App server over SSH, after
+# the tests pass. It can also be started by hand from the Actions tab.
+#
+# Repository secrets (Settings, Secrets and variables, Actions):
+#   DEPLOY_HOST         server name or IP address
+#   DEPLOY_SSH_KEY      private key whose public half is on the server and is
+#                       limited to running deploy/update.sh (see DEPLOY.md)
+#   DEPLOY_KNOWN_HOSTS  the server's host key line, from: ssh-keyscan -t ed25519 HOST
+# Optional: DEPLOY_USER (default root), DEPLOY_PORT (default 22).
+# Until the first two secrets exist, this workflow does nothing.
+
+on:
+  workflow_run:
+    workflows: [Tests]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    env:
+      HOST: ${{ secrets.DEPLOY_HOST }}
+      KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+      KNOWN: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+      SSH_USER: ${{ secrets.DEPLOY_USER }}
+      SSH_PORT: ${{ secrets.DEPLOY_PORT }}
+    steps:
+      - name: Publish to the server
+        run: |
+          if [ -z "$HOST" ] || [ -z "$KEY" ]; then
+            echo "DEPLOY_HOST and DEPLOY_SSH_KEY are not set, so nothing was published. See DEPLOY.md."
+            exit 0
+          fi
+          if [ -z "$KNOWN" ]; then
+            echo "DEPLOY_KNOWN_HOSTS is not set. Add the server's host key so that the server is verified." >&2
+            exit 1
+          fi
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
+          printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts
+          ssh -i ~/.ssh/deploy -p "${SSH_PORT:-22}" -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            "${SSH_USER:-root}@$HOST" "bash /srv/newsoft-learn/deploy/update.sh"
+      - name: Check the public address
+        if: ${{ env.HOST != '' && env.KEY != '' }}
+        run: |
+          code="$(curl -s -o /dev/null -w '%{http_code}' https://www.learn.newsoftplc.net/health/ || true)"
+          echo "https://www.learn.newsoftplc.net/health/ returned $code"
+          [ "$code" = "200" ]

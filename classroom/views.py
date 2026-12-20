@@ -632,10 +632,12 @@ def api(request, action, pk=None):
 @ensure_csrf_cookie
 def home(request):
     if not request.user.is_authenticated:
-        # Answer the hosting health check and first visit with the sign-in page.
         if request.method != "GET":
             return redirect("/login/")
-        return SignIn.as_view()(request)
+        if settings.DEMO:
+            return SignIn.as_view()(request)
+        # The public website: what Learn App is and how to join the pilot.
+        return render(request, "campus/welcome.html", {"tab": "welcome"})
     if request.user.is_superuser:
         return redirect("/admin/")
     if request.user.role == "hod":

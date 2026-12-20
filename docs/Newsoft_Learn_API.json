@@ -2,7 +2,7 @@
  "openapi": "3.1.0",
  "info": {
   "title": "Learn App API",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "For tertiary institutions in Nigeria. Hosted only at https://www.learn.newsoftplc.net. Requests under any other host name are refused, and no cross-origin access is offered. Accounts are created by invitation only; there is no public registration. Same-origin session authentication with cookie-based CSRF protection. No static API key is issued. Example records are fictional. Use the exact paths including final slashes. All section and audio part indexes start at zero. Course tools added in release 2.0 (announcements, recordings, live classes, discussions, assignments, grades and the Head of Department page) are server-rendered HTML pages with ordinary forms under /courses/, /c/{course}/ and /department/, not JSON endpoints."
  },
  "servers": [

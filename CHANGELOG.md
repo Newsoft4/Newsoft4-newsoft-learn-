@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.6.0 · 20 December 2026: password reset by email, slow connections, downloadable manuals
+
+- **Forgotten password.** A link on the sign-in page sends a private reset link to the email address on the account. It works once, for two hours. The answer is the same for any address, requests are limited, and a reset clears a sign-in lockout. It needs the mail settings.
+- **Slow connections.** Pages and data are compressed; styles and scripts are compressed, versioned and kept by the browser for 30 days; recordings load only when played; a form is sent once however often its button is pressed; pages point to the text-only library on 2G and data-saving connections.
+- **Downloadable manuals.** The student manual, the lecturer manual and the guide for blind users each download as a PDF and as one small self-contained web page, from the manual pages and from Help.
+- Review: installed packages checked again against the public vulnerability database with no findings; new code checked for unescaped output and unprotected forms.
+
 ## 2.5.0 · 20 December 2026: Student ID, activation, class register, hidden from the public
 
 - **Student registration number.** Lecturers invite each student with name, email address and registration number. The student must type the same number to create the account. It is unique within an institution, can be used to sign in, and appears on attendance, grades, marking and the similarity report and in their downloads.

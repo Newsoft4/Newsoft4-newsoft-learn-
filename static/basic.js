@@ -59,3 +59,45 @@ document.addEventListener("DOMContentLoaded", () => {
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "127.0.0.1" || location.hostname === "localhost")) {
   addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
 }
+
+// Slow connections: a form is sent once, however many times the button is
+// pressed while waiting, and the page says that it is being sent.
+document.addEventListener("submit", (e) => {
+  const form = e.target;
+  if (form.method.toLowerCase() !== "post" || form.dataset.sent) {
+    if (form.dataset.sent) e.preventDefault();
+    return;
+  }
+  form.dataset.sent = "1";
+  form.setAttribute("aria-busy", "true");
+  setTimeout(() => {
+    for (const b of form.querySelectorAll("button")) b.setAttribute("aria-disabled", "true");
+    const note = document.createElement("p");
+    note.setAttribute("role", "status");
+    note.className = "meta sending";
+    note.textContent = "Sending. Please wait…";
+    form.append(note);
+  }, 0);
+  // If the page is still here after a long wait, let the person try again.
+  setTimeout(() => {
+    delete form.dataset.sent;
+    form.removeAttribute("aria-busy");
+    for (const b of form.querySelectorAll("button")) b.removeAttribute("aria-disabled");
+    form.querySelector(".sending")?.remove();
+  }, 60000);
+});
+addEventListener("pageshow", () => {
+  for (const form of document.querySelectorAll("form[data-sent]")) {
+    delete form.dataset.sent;
+    form.removeAttribute("aria-busy");
+    for (const b of form.querySelectorAll("button")) b.removeAttribute("aria-disabled");
+    form.querySelector(".sending")?.remove();
+  }
+});
+// On a very slow or data-saving connection, point to the lightest pages.
+document.addEventListener("DOMContentLoaded", () => {
+  const net = navigator.connection;
+  const slow = net && (net.saveData || /(^|-)2g$/.test(net.effectiveType || ""));
+  const spot = document.querySelector("[data-slow]");
+  if (slow && spot) spot.hidden = false;
+});

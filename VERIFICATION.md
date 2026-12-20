@@ -130,3 +130,23 @@ Verified:
 Not verified:
 - Hiding depends on search engines honouring the no-index instruction; a site already listed can take time to disappear. The sign-in address stays reachable so that invited people can sign in.
 - The registration-number and activation steps with real class lists and real students, including blind students.
+
+## Release 2.6 checks (20 December 2026)
+
+Verified:
+- 86 Django tests pass on SQLite and on PostgreSQL 16. The 7 new tests cover: password reset from request to sign-in with the new password, by email address and by registration number; the same answer for an unknown address; a link working once and expiring; three requests an hour for an address; no link for a deactivated account; a locked-out person signing in after a reset; the page saying so when no mail server is set; pages and data being compressed while recordings are not; versioned styles and scripts; and each manual and the guide downloading as PDF and as one self-contained web page, for invited and signed-in people only.
+- In Chrome the reset pages (7 states) had no automated accessibility violations, and a form submitted three times in a row sent one request and created one record.
+- All other walkthroughs were repeated: 53, 19, 17 and 16 page states, no violations.
+- Slow connections, measured in Chrome against the live-mode server with a phone-sized screen and nothing kept by the browser:
+
+  | Connection | First visit, readable | First visit, complete | Later pages |
+  |---|---|---|---|
+  | 2G: 250 kbit/s down, 300 ms delay | 1.1 to 1.2 s (Home 2.5 s) | 2.6 to 3.1 s | 0.4 to 1.2 s |
+  | Very slow: 50 kbit/s down, 500 ms delay | 3.6 to 4.1 s (Home 8.8 s) | 10 to 14 s | 1.0 to 1.8 s |
+
+  A first visit transferred 50 to 55 KB (Home 72 KB), of which the typeface is 37 KB and arrives after the text is readable. Later pages transferred 2 to 4 KB.
+- `pip-audit` found no known vulnerabilities in the pinned packages.
+
+Not verified:
+- Delivery of the reset email from the real server, and how long it takes to arrive. It needs the mail settings.
+- Speed on real Nigerian mobile networks, which also depends on the distance to the server and on packet loss. The measurements above are simulated, and exclude recordings, live classes and uploads, which need far more data than pages.

@@ -1496,3 +1496,194 @@ class HiddenFromThePublicTests(TestCase):
             self.assertEqual(c.get(path).status_code, 200, path)
         c.post("/logout/")
         self.assertEqual(c.get("/guide/").status_code, 302)
+
+
+MAILING = dict(EMAIL_HOST="smtp.example.com", EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
+
+
+class PasswordResetTests(TestCase):
+    OLD, NEW = "a private sentence 4 me", "a brand new sentence 77"
+
+    def setUp(self):
+        cache.clear()
+        mail.outbox.clear()
+        self.school = Institution.objects.create(name="Reset School")
+        self.person = Person.objects.create_user(
+            username="forgetful", email="Forgetful@Example.com", password=self.OLD,
+            role="student", institution=self.school, student_id="RS/001", must_change=True,
+        )
+
+    def link(self):
+        import re as _re
+
+        return _re.search(r"https?://[^/]+(/password/reset/\S+/)", mail.outbox[-1].body).group(1)
+
+    def test_without_a_mail_server_it_says_so_and_sends_nothing(self):
+        page = Client().get("/password/forgot/")
+        self.assertContains(page, "not switched on yet")
+        self.assertNotContains(page, "<form")
+        Client().post("/password/forgot/", {"email": "forgetful@example.com"})
+        self.assertEqual(len(mail.outbox), 0)
+        self.assertContains(Client().get("/login/"), 'href="/password/forgot/"')
+
+    @override_settings(**MAILING)
+    def test_reset_by_email_from_start_to_finish(self):
+        c = Client()
+        self.assertContains(c.get("/password/forgot/"), "Send the reset link")
+        # An unknown address gets the same answer and no message.
+        unknown = c.post("/password/forgot/", {"email": "nobody@example.com"})
+        self.assertRedirects(unknown, "/password/forgot/sent/")
+        self.assertEqual(len(mail.outbox), 0)
+        known = c.post("/password/forgot/", {"email": "forgetful@example.com"})
+        self.assertRedirects(known, "/password/forgot/sent/")
+        self.assertContains(c.get("/password/forgot/sent/"), "If that address has an account")
+        self.assertEqual(len(mail.outbox), 1)
+        message = mail.outbox[0]
+        self.assertEqual(message.to, ["Forgetful@example.com"])
+        self.assertIn("two hours", message.body)
+        self.assertNotIn("forgetful", message.body.replace(message.to[0], ""))
+        path = self.link()
+        page = c.get(path, follow=True)
+        self.assertContains(page, "Choose a new password")
+        form_path = page.redirect_chain[-1][0]
+        weak = c.post(form_path, {"new_password1": "short", "new_password2": "short"})
+        self.assertContains(weak, "The password was not changed")
+        done = c.post(form_path, {"new_password1": self.NEW, "new_password2": self.NEW})
+        self.assertRedirects(done, "/password/reset/done/")
+        self.assertContains(c.get("/password/reset/done/"), "Password changed")
+        self.person.refresh_from_db()
+        self.assertTrue(self.person.check_password(self.NEW))
+        self.assertFalse(self.person.must_change)
+        # The new password works with the email address and the registration number.
+        for name in ("forgetful@example.com", "rs/001"):
+            self.assertRedirects(
+                Client().post("/login/", {"username": name, "password": self.NEW}), "/", fetch_redirect_response=False
+            )
+        self.assertEqual(Client().post("/login/", {"username": "forgetful", "password": self.OLD}).status_code, 200)
+        # The link works once.
+        self.assertContains(Client().get(path, follow=True), "This link no longer works")
+        from .models import AuditEvent
+
+        self.assertTrue(AuditEvent.objects.filter(action="password_reset", actor=self.person).exists())
+
+    @override_settings(**MAILING)
+    def test_limits_expiry_and_who_gets_no_link(self):
+        c = Client()
+        for _ in range(5):
+            c.post("/password/forgot/", {"email": "forgetful@example.com"})
+        self.assertEqual(len(mail.outbox), 3)
+        cache.clear()
+        mail.outbox.clear()
+        # A deactivated account gets no link.
+        Person.objects.filter(pk=self.person.pk).update(is_active=False)
+        c.post("/password/forgot/", {"email": "forgetful@example.com"})
+        self.assertEqual(len(mail.outbox), 0)
+        Person.objects.filter(pk=self.person.pk).update(is_active=True)
+        c.post("/password/forgot/", {"email": "forgetful@example.com"})
+        path = self.link()
+        # After two hours the link is dead.
+        with self.settings(PASSWORD_RESET_TIMEOUT=-1):
+            self.assertContains(Client().get(path, follow=True), "This link no longer works")
+        # A made-up link opens nothing.
+        self.assertContains(Client().get("/password/reset/MQ/abc-def/", follow=True), "no longer works")
+
+    @override_settings(**MAILING)
+    def test_a_locked_out_person_can_sign_in_after_reset(self):
+        c = Client()
+        for _ in range(8):
+            c.post("/login/", {"username": "forgetful@example.com", "password": "wrong guess here"})
+        self.assertContains(
+            Client().post("/login/", {"username": "forgetful@example.com", "password": self.OLD}),
+            "Sign-in paused", status_code=429,
+        )
+        Client().post("/password/forgot/", {"email": "forgetful@example.com"})
+        page = c.get(self.link(), follow=True)
+        c.post(page.redirect_chain[-1][0], {"new_password1": self.NEW, "new_password2": self.NEW})
+        self.assertRedirects(
+            Client().post("/login/", {"username": "forgetful@example.com", "password": self.NEW}),
+            "/", fetch_redirect_response=False,
+        )
+
+
+@override_settings(MEDIA_ROOT=MEDIA)
+class SlowConnectionTests(TestCase):
+    def test_pages_are_compressed_and_files_are_not(self):
+        page = Client().get("/login/", HTTP_ACCEPT_ENCODING="gzip")
+        self.assertEqual(page["Content-Encoding"], "gzip")
+        plain = Client().get("/login/")
+        self.assertNotIn("Content-Encoding", plain)
+        self.assertLess(len(page.content), len(plain.content) * 0.7)
+        school = Institution.objects.create(name="Slow School")
+        t = Person.objects.create_user(username="st", password="x" * 14, role="lecturer", institution=school)
+        course = Course.objects.create(institution=school, lecturer=t, code="S 1", title="Slow")
+        v = Video.objects.create(
+            course=course, title="Talk", transcript="Words.", file=SimpleUploadedFile("t.mp3", b"ID3" + b"0" * 5000)
+        )
+        c = Client()
+        c.force_login(t)
+        media = c.get("/c/%d/videos/%d/file/" % (course.pk, v.pk), HTTP_ACCEPT_ENCODING="gzip")
+        self.assertNotIn("Content-Encoding", media)
+        self.assertEqual(media["Accept-Ranges"], "bytes")
+        from .models import Material
+
+        Material.objects.create(
+            course=course, title="Long", count=1, sections=[{"heading": "H", "text": "word " * 300}]
+        )
+        data = c.get("/api/state/", HTTP_ACCEPT_ENCODING="gzip")
+        self.assertEqual(data["Content-Encoding"], "gzip")
+        html = c.get("/c/%d/videos/%d/" % (course.pk, v.pk)).content.decode()
+        self.assertIn('preload="none"', html)
+        self.assertIn("data-slow", html)
+
+    def test_styles_and_scripts_carry_the_release_number(self):
+        from django.conf import settings
+
+        tag = "?v=" + settings.VERSION
+        html = Client().get("/login/").content.decode()
+        self.assertIn("/static/style.css" + tag, html)
+        self.assertIn("/static/basic.js" + tag, html)
+        self.assertEqual(
+            settings.STORAGES["staticfiles"]["BACKEND"], "whitenoise.storage.CompressedStaticFilesStorage"
+        )
+
+
+class ManualDownloadTests(TestCase):
+    def test_downloads_for_students_lecturers_and_the_guide(self):
+        from pathlib import Path
+        from django.conf import settings
+
+        c = invited()
+        for who, path, words in (
+            ("students", "/manual/students/", "Send reason to my lecturer"),
+            ("lecturers", "/manual/lecturers/", "Class register"),
+            ("guide", "/guide/", "TalkBack"),
+        ):
+            page = c.get(path).content.decode()
+            self.assertIn(path + "download/pdf/", page)
+            self.assertIn(path + "download/web/", page)
+            web = c.get(path + "download/web/")
+            self.assertEqual(web.status_code, 200)
+            self.assertIn("attachment", web["Content-Disposition"])
+            self.assertIn(".html", web["Content-Disposition"])
+            html = web.content.decode()
+            self.assertIn(words, html)
+            self.assertEqual(html.count("<h1"), 1)
+            # One self-contained file: no outside styles, scripts or site menus.
+            for unwanted in ("<script", "<link", "/static/", "download/pdf", "<header", "csrfmiddlewaretoken"):
+                self.assertNotIn(unwanted, html, unwanted)
+            self.assertIn('href="https://', html)
+            self.assertNotIn('href="/', html)
+            self.assertIn("Powered by Newsoft", html)
+            self.assertLess(len(web.content), 40000)
+            pdf = c.get(path + "download/pdf/")
+            self.assertEqual(pdf.status_code, 200)
+            self.assertEqual(pdf["Content-Type"], "application/pdf")
+            self.assertIn(".pdf", pdf["Content-Disposition"])
+            self.assertEqual(b"".join(pdf.streaming_content)[:5], b"%PDF-")
+        self.assertIn("/manual/students/download/pdf/", c.get("/help/").content.decode())
+        self.assertEqual(c.get("/manual/students/download/doc/").status_code, 404)
+        self.assertEqual(c.get("/manual/others/download/pdf/").status_code, 404)
+        # Hidden from strangers like the manuals themselves.
+        for path in ("/manual/students/download/pdf/", "/manual/lecturers/download/web/", "/guide/download/pdf/"):
+            self.assertEqual(Client().get(path).status_code, 302, path)
+        self.assertEqual(len(list((Path(settings.BASE_DIR) / "docs" / "manuals").glob("*.pdf"))), 3)

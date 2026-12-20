@@ -823,6 +823,65 @@ class SignIn(auth_views.LoginView):
     redirect_authenticated_user = True
 
 
+class Forgot(auth_views.PasswordResetView):
+    """Ask for a password-reset link by email. The answer is the same whether
+    or not the address has an account, so that nobody can test addresses."""
+
+    template_name = "forgot.html"
+    email_template_name = "mail/reset.txt"
+    subject_template_name = "mail/reset_subject.txt"
+    success_url = "/password/forgot/sent/"
+
+    def dispatch(self, request, *args, **kwargs):
+        if settings.DEMO:
+            raise Http404
+        return super().dispatch(request, *args, **kwargs)
+
+    def form_valid(self, form):
+        email = form.cleaned_data["email"].strip().lower()
+        where = self.request.META.get("REMOTE_ADDR", "")
+        busy = False
+        for key, limit in (("reset:to:" + email, 3), ("reset:from:" + where, 10)):
+            cache.add(key, 0, 3600)
+            try:
+                busy = cache.incr(key) > limit or busy
+            except ValueError:
+                cache.set(key, 1, 3600)
+        if settings.EMAIL_HOST and not busy:
+            AuditEvent.objects.create(action="password_reset_requested")
+            try:
+                return super().form_valid(form)
+            except Exception:
+                # A mail fault must not reveal anything or lose the page.
+                AuditEvent.objects.create(action="password_reset_mail_failed")
+        return redirect(self.success_url)
+
+
+def forgot_sent(request):
+    return render(request, "forgot_sent.html")
+
+
+class Reset(auth_views.PasswordResetConfirmView):
+    template_name = "reset.html"
+    success_url = "/password/reset/done/"
+
+    def form_valid(self, form):
+        from axes.models import AccessAttempt
+
+        person = form.user
+        response = super().form_valid(form)
+        Person.objects.filter(pk=person.pk).update(must_change=False)
+        # A person locked out by wrong attempts can sign in at once.
+        for name in {person.username, person.email, person.student_id} - {""}:
+            AccessAttempt.objects.filter(username__iexact=name).delete()
+        audit(person, "password_reset")
+        return response
+
+
+def reset_done(request):
+    return render(request, "reset_done.html")
+
+
 class Password(auth_views.PasswordChangeView):
     template_name = "password.html"
     success_url = "/"

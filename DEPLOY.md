@@ -119,6 +119,21 @@ The sign-in address itself has to stay reachable, or invited people could not si
 - The Class register (`/c/<course>/register/`) is the record for each course, open to its lecturer and to the Head of Department, with a CSV download. Registration numbers also appear on attendance, grades, marking and the similarity report.
 - Students who already had accounts before release 2.5 stay active. Their registration number can be entered in administration under People.
 
+## Forgotten passwords
+
+The sign-in page has a “Forgotten your password?” link. The person types the email address on the account and receives a private link that works once, for two hours. The page gives the same answer whether or not the address has an account, each address can ask three times an hour, and a successful reset clears any sign-in lockout.
+
+**This needs the mail settings** (`EMAIL_HOST` and the others below). Until they are set, the page says that reset by email is not switched on, and an administrator resets passwords in administration.
+
+## Slow connections
+
+- Pages and data are sent compressed. Styles and scripts are stored compressed and kept by the browser for 30 days; their addresses carry the release number, so a new release is fetched at once.
+- A first visit downloads about 50 KB (72 KB for the Home screen). Later pages are 2 to 4 KB each.
+- Recordings do not start downloading until Play is pressed.
+- A form is sent once, however often its button is pressed while waiting, and the page says “Sending”.
+- On a 2G or data-saving connection the pages point to the text-only library and to offline copies.
+- Each manual and the guide can be downloaded as a PDF or as one small web page.
+
 ## Subscriptions
 
 Each institution has a subscription year of 365 days, starting on the day it is added. No payment is taken by Learn App.

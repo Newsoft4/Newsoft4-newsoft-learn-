@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% block title %}Choose a new password{% endblock %}
+{% block body %}
+{% if validlink %}<h1>Choose a new password</h1>
+<p>Use at least 12 characters. A short sentence that you can remember works well.</p>
+<form method="post">{% csrf_token %}
+{% if form.errors %}<div class="warning" role="alert" tabindex="-1" data-focus>The password was not changed. Read the note beside each field.</div>{% endif %}
+{{ form.as_p }}
+<label class="checkline"><input type="checkbox" data-reveal="id_new_password1"> Show password</label>
+<button class="primary wide">Save new password</button></form>
+{% else %}<h1>This link no longer works</h1>
+<p>It has been used already, or more than two hours have passed. Ask for a new link.</p>
+<p><a class="btn primary" href="/password/forgot/">Send a new reset link</a></p>{% endif %}
+<p><a href="/login/">Return to sign in</a></p>{% endblock %}

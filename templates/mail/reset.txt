@@ -1,0 +1,11 @@
+Hello,
+
+Someone asked to reset the Learn App password for this email address.
+
+To choose a new password, open this private link. It works once, for two hours:
+
+{{ protocol }}://{{ domain }}/password/reset/{{ uid }}/{{ token }}/
+
+If you did not ask for this, ignore this message. Your password stays as it is.
+
+Learn App

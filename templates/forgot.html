@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% block title %}Reset your password{% endblock %}
+{% block body %}<h1>Reset your password</h1>
+{% if MAIL %}
+<p>Type the email address on your account. We will send a private link to that address. The link works once, for two hours.</p>
+<form method="post">{% csrf_token %}
+{% if form.errors %}<div class="warning" role="alert">Type a valid email address.</div>{% endif %}
+<label for="id_email">Email address</label><input type="email" name="email" id="id_email" autocomplete="email" maxlength="254" required value="{{ form.email.value|default:'' }}">
+<button class="primary wide">Send the reset link</button></form>
+{% else %}
+<p>Password reset by email is not switched on yet. Contact the person who invited you to have your password reset.</p>
+{% endif %}
+<p><a href="/login/">Return to sign in</a></p>{% endblock %}

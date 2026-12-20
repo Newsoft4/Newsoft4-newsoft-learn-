@@ -105,6 +105,7 @@ MIDDLEWARE = [
     "portal.middleware.OneAddress",
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
+    "portal.middleware.Compress",
     "portal.middleware.Headers",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -173,6 +174,17 @@ STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "public"
 STATICFILES_DIRS = [BASE_DIR / "static"]
 WHITENOISE_USE_FINDERS = not LIVE
+# For slow connections: styles and scripts are stored compressed and kept by
+# the browser for 30 days. Their addresses carry the release number, so a new
+# release is fetched at once.
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "whitenoise.storage.CompressedStaticFilesStorage"},
+}
+WHITENOISE_MAX_AGE = 60 * 60 * 24 * 30 if LIVE else 0
+VERSION = "2.6.0"
+# A password-reset link sent by email works for two hours, once.
+PASSWORD_RESET_TIMEOUT = 2 * 60 * 60
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 CSRF_FAILURE_VIEW = "classroom.views.csrf_failure"
 # Per-process counters are enough for one pilot VM. Use a shared cache such as

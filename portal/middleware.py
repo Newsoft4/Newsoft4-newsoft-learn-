@@ -51,6 +51,29 @@ class Headers:
         return response
 
 
+class Compress:
+    """Send pages and data compressed, which matters most on slow connections.
+    Recordings and other files are left alone: they are compressed already and
+    must stay seekable."""
+
+    def __init__(self, get_response):
+        from django.middleware.gzip import GZipMiddleware
+
+        self.get_response = get_response
+        self.gzip = GZipMiddleware(lambda request: None)
+
+    def __call__(self, request):
+        response = self.get_response(request)
+        kind = response.get("Content-Type", "")
+        if (
+            kind.startswith(("text/", "application/json", "application/manifest"))
+            and not response.streaming
+            and response.status_code == 200
+        ):
+            return self.gzip.process_response(request, response)
+        return response
+
+
 class OneAddress:
     """Send the bare host name to the one published address."""
 
@@ -175,6 +198,8 @@ def site(request):
         "ADDRESS": settings.SITE_HOST or request.get_host(),
         "RENEWALS": _renewals(request),
         "INSIDE": inside(request),
+        "V": settings.VERSION,
+        "MAIL": bool(settings.EMAIL_HOST),
         "ADMIN_EMAIL_SHOWN": settings.ADMIN_EMAIL,
     }
 

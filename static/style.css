@@ -1847,3 +1847,8 @@ nav[aria-label="In this guide"] ul {
 .campus table button {
   white-space: nowrap;
 }
+
+/* Release 2.6: a form that is being sent */
+form[aria-busy="true"] button {
+  opacity: 0.6;
+}

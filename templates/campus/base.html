@@ -2,7 +2,7 @@
 <html lang="en-NG"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}Courses{% endblock %}{% if course %} · {{ course.code }}{% endif %} · Learn App</title>
 <meta name="robots" content="noindex, nofollow, noarchive"><meta name="theme-color" content="#00634f"><link rel="icon" href="/static/mark.svg"><link rel="apple-touch-icon" href="/static/icon-192.png"><link rel="manifest" href="/static/manifest.webmanifest">
-<link rel="stylesheet" href="/static/style.css"><script src="/static/basic.js"></script><script src="/static/offline.js"></script></head>
+<link rel="stylesheet" href="/static/style.css?v={{ V }}"><script src="/static/basic.js?v={{ V }}"></script><script src="/static/offline.js?v={{ V }}"></script></head>
 <body class="campus"><a class="skip" href="#main">Skip to main content</a>
 <header><div class="wrap"><a class="brand" href="/"><img src="/static/mark.svg" alt="" width="44" height="42"><span>Learn <strong>App</strong></span></a>
 {% if user.is_authenticated %}<nav class="links" aria-label="Main">
@@ -27,6 +27,7 @@
 </ul></div></nav>{% endif %}
 <main id="main" tabindex="-1">
 {% if messages %}<div class="notices" role="status" tabindex="-1" data-focus>{% for m in messages %}<p class="notice {{ m.tags }}">{{ m }}</p>{% endfor %}</div>{% endif %}
+{% if user.is_authenticated and user.role != "hod" and not user.is_superuser %}<p class="notice" data-slow hidden>Your connection looks slow. The <a href="/text/">text-only library</a> opens faster and uses very little data, and saved <a href="/offline/">offline copies</a> need none.</p>{% endif %}
 {% block body %}{% endblock %}
 </main>
 <footer><div class="wrap footgrid"><span>Learn App{% if user.is_authenticated and user.institution %} · {{ user.institution }}{% endif %} · Powered by Newsoft</span>

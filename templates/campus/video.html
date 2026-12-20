@@ -6,8 +6,8 @@
 {% if video.withdrawn %}<p class="warning">This recording is hidden from students.</p>{% endif %}
 {% if video.about %}{{ video.about|linebreaks }}{% endif %}
 {% if video.file %}
-{% if sound %}<audio controls preload="metadata" src="/c/{{ course.pk }}/videos/{{ video.pk }}/file/" aria-label="{{ video.title }}"></audio>
-{% else %}<video controls preload="metadata" playsinline aria-label="{{ video.title }}"><source src="/c/{{ course.pk }}/videos/{{ video.pk }}/file/">{% if video.captions %}<track kind="captions" srclang="en" label="English captions" src="/c/{{ course.pk }}/videos/{{ video.pk }}/captions/" default>{% endif %}Your browser cannot play this recording. Read the transcript below.</video>{% endif %}
+{% if sound %}<audio controls preload="none" src="/c/{{ course.pk }}/videos/{{ video.pk }}/file/" aria-label="{{ video.title }}"></audio>
+{% else %}<video controls preload="none" playsinline aria-label="{{ video.title }}"><source src="/c/{{ course.pk }}/videos/{{ video.pk }}/file/">{% if video.captions %}<track kind="captions" srclang="en" label="English captions" src="/c/{{ course.pk }}/videos/{{ video.pk }}/captions/" default>{% endif %}Your browser cannot play this recording. Read the transcript below.</video>{% endif %}
 <p><button data-offline='{"id":"recording-{{ video.pk }}","kind":"recording","media":"{% if sound %}audio{% else %}video{% endif %}","title":"{{ video.title|escapejs }}","course":"{{ course.code|escapejs }} {{ course.title|escapejs }}","url":"/c/{{ course.pk }}/videos/{{ video.pk }}/file/"}'>Save for offline use</button> <a href="/offline/">Offline copies</a></p>
 <p id="offline-status" role="status" tabindex="-1" hidden></p>
 <p class="meta">A saved copy opens without internet for 365 days, then it is removed automatically. Use the player's own buttons, or press Space to play and pause once the player has focus.{% if video.captions %} Captions are on.{% else %} This recording has no captions file. Read the transcript below.{% endif %}</p>

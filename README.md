@@ -22,6 +22,8 @@ This is the live platform for the pilot. It contains no demonstration data.
 - **Offline copies** of recordings and readings inside the app, removed automatically after 365 days.
 - **Yearly subscription** for each institution with automatic renewal, and a notice to the administrator 90 days before a year ends.
 - **Free books**: ten free collections for every institution, plus free books added by each institution.
+- **Forgotten password** reset by a link emailed to the account's address (needs the mail settings).
+- **Slow connections**: compressed pages, about 50 KB on a first visit and 2 to 4 KB afterwards, text-only pages, offline copies.
 - **Help**: guide for blind and low-vision users (`/guide/`), student manual (`/manual/students/`), lecturer manual (`/manual/lecturers/`), open to signed-in people and invitation holders, and printable.
 
 ## Publish from GitHub
@@ -52,6 +54,7 @@ All pages are ordinary, readable HTML files. Nothing is compiled, minified or lo
 | `portal/` | Settings, addresses, security headers |
 | `deploy/` | Installers, `update.sh`, settings example |
 | `.github/workflows/` | `tests.yml` and `publish.yml` |
+| `docs/manuals/` | The downloadable PDF manuals, printed from the manual pages |
 | `docs/Newsoft_Learn_API.json` | Description of the reader's JSON API |
 
 Wording on any page can be changed by editing its HTML file. Keep one `<h1>` per page, keep headings in order, and give every link and button text that says what it does, so that the pages stay usable with a screen reader.

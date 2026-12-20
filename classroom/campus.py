@@ -1860,3 +1860,56 @@ def class_register(request, pk):
         },
         status=400 if form.errors else 200,
     )
+
+
+# ------------------------------------------------ downloadable manuals
+
+DOWNLOADS = {
+    "students": ("campus/manual_students.html", "Learn App Student Manual"),
+    "lecturers": ("campus/manual_lecturers.html", "Learn App Lecturer Manual"),
+    "guide": ("campus/guide.html", "Learn App Guide for Blind Users"),
+}
+PAGE_STYLE = (
+    "body{font:1.05rem/1.6 system-ui,Segoe UI,Roboto,Arial,sans-serif;max-width:44rem;"
+    "margin:0 auto;padding:1rem;color:#12211d;background:#fff}h1{font-size:1.7rem;"
+    "line-height:1.25}h2{font-size:1.3rem;margin-top:2rem;border-top:1px solid #cfd8d5;"
+    "padding-top:1rem}h3{font-size:1.1rem}a{color:#00634f}kbd{border:1px solid #9aa8a4;"
+    "border-radius:4px;padding:0 .3em;font:inherit}dt{font-weight:700;margin-top:.8rem}"
+    "dd{margin:0}li{margin:.25rem 0}.meta{color:#44514d}"
+)
+
+
+def manual_download(request, who, kind):
+    """A manual or the guide as a file to keep: PDF, or one small web page
+    that opens without internet and reads well with a screen reader."""
+    from django.template.loader import render_to_string
+
+    if who not in DOWNLOADS or kind not in ("pdf", "web"):
+        raise Http404
+    template, name = DOWNLOADS[who]
+    if kind == "pdf":
+        path = Path(settings.BASE_DIR) / "docs" / "manuals" / (name.replace(" ", "_") + ".pdf")
+        if not path.exists():
+            raise Http404
+        response = FileResponse(open(path, "rb"), content_type="application/pdf")
+        response["Content-Disposition"] = 'attachment; filename="%s.pdf"' % name
+        return response
+    html = render_to_string(template, {"tab": "help"}, request=request)
+    body = re.search(r"<main[^>]*>(.*)</main>", html, re.S).group(1)
+    # Leave out the buttons and links that only make sense on the site.
+    body = re.sub(r'<(p|div|nav)[^>]*class="[^"]*noprint[^"]*"[^>]*>.*?</\1>', "", body, flags=re.S)
+    body = re.sub(r'<div class="notices".*?</div>', "", body, flags=re.S)
+    body = re.sub(r"<p class=\"notice\" data-slow hidden>.*?</p>", "", body, flags=re.S)
+    address = "https://%s" % (settings.SITE_HOST or request.get_host())
+    body = re.sub(r'href="/(?!/)', 'href="%s/' % address, body)
+    title = re.search(r"<h1[^>]*>(.*?)</h1>", body, re.S).group(1)
+    page = (
+        '<!doctype html>\n<html lang="en-NG"><head><meta charset="utf-8">'
+        '<meta name="viewport" content="width=device-width, initial-scale=1">'
+        "<title>%s</title><style>%s</style></head><body><main>%s</main>"
+        '<footer><p class="meta">Learn App · %s · Powered by Newsoft</p></footer>'
+        "</body></html>\n" % (re.sub(r"<[^>]+>", "", title), PAGE_STYLE, body, address)
+    )
+    response = HttpResponse(page, content_type="text/html; charset=utf-8")
+    response["Content-Disposition"] = 'attachment; filename="%s.html"' % name
+    return response

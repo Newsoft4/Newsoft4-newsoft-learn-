@@ -9,7 +9,7 @@ A checklist for taking Learn App from installed to in use by real institutions. 
 - [ ] The HTTPS certificate is valid for `www.learn.newsoftplc.net` and `learn.newsoftplc.net`.
 - [ ] A copy of `/srv/newsoft-learn/data` is taken off the server on a schedule, and one restore has been tested.
 - [ ] Free disk space is watched. Recordings and books are the large items.
-- [ ] Mail settings are in `.env` and a test invitation arrived by email, or the team has agreed to send links by hand.
+- [ ] Mail settings are in `.env`, a test invitation arrived by email, and a test password reset arrived and worked. Without mail settings, forgotten passwords are reset by an administrator.
 - [ ] GitHub publishing secrets are set and one test publish has succeeded (optional but recommended).
 
 ## 2. Administration

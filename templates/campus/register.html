@@ -1,0 +1,33 @@
+{% extends 'campus/base.html' %}
+{% block title %}Class register{% if not course %} · {{ shown.code }}{% endif %}{% endblock %}
+{% block body %}
+{% if not teaches %}<p><a href="/department/">Back to the department</a></p>{% endif %}
+<h1>Class register: {{ shown.code }} {{ shown.title }}</h1>
+<p>Lecturer: {{ shown.lecturer.label }}. This is the record of every student in the course: registration number, email address, and whether the account is active. It is kept for the lecturer and the Head of Department.</p>
+{% if made %}<section class="card" aria-labelledby="h-made" tabindex="-1" data-focus><h2 id="h-made">Invitation created for {{ made.0.name }}</h2>
+<p><strong>Copy the link now. It is shown once.</strong> {% if made.2 %}It was also emailed to {{ made.0.email }}.{% else %}Send it privately to {{ made.0.email }}.{% endif %} It works once and expires on {{ made.0.expires|date:"j F Y" }}. The student must type registration number <strong>{{ made.0.student_id }}</strong> to create the account, and the account then waits here for activation.</p>
+<p><code class="linkbox">{{ made.1 }}</code></p></section>{% endif %}
+
+<section aria-labelledby="h-students"><h2 id="h-students">Students ({{ students|length }}){% if waiting %}, {{ waiting }} waiting for activation{% endif %}</h2>
+{% if students %}<div class="scroll" role="region" aria-label="Class register table" tabindex="0"><table>
+<caption class="sr">Students in {{ shown.code }}</caption>
+<thead><tr><th scope="col">Student</th><th scope="col">Registration number</th><th scope="col">Email</th><th scope="col">Status</th><th scope="col">Change</th></tr></thead>
+<tbody>{% for s in students %}<tr><th scope="row">{{ s.label }}</th><td>{{ s.student_id|default:"Not recorded" }}</td><td>{{ s.email }}</td>
+<td>{% if s.activated %}Active{% if s.activated_by %}, activated by {{ s.activated_by.label }} on {{ s.activated_at|date:"j F Y" }}{% endif %}{% else %}<strong>Waiting for activation</strong>{% endif %}</td>
+<td><form method="post">{% csrf_token %}<input type="hidden" name="student" value="{{ s.pk }}">
+{% if s.activated %}<button name="do" value="deactivate">Deactivate<span class="sr">: {{ s.label }}</span></button>{% else %}<button class="primary" name="do" value="activate">Activate<span class="sr">: {{ s.label }}, {{ s.student_id }}</span></button>{% endif %}</form></td></tr>{% endfor %}</tbody></table></div>
+<p class="meta">Check the registration number against your class list before you activate. A deactivated student keeps all records but cannot use Learn App.</p>
+{% else %}<p>No student has registered for this course yet.</p>{% endif %}
+<p><a class="btn" href="?format=csv">Download the register (CSV)</a></p></section>
+
+<section aria-labelledby="h-invited"><h2 id="h-invited">Invited, not yet registered ({{ invited|length }})</h2>
+{% if invited %}<ul class="rows">{% for i in invited %}<li>{{ i.name }} · {{ i.student_id|default:"no registration number" }} · {{ i.email }}<br><span class="meta">Link expires {{ i.expires|date:"j F Y" }}</span>
+{% if teaches %}<form method="post">{% csrf_token %}<input type="hidden" name="invitation" value="{{ i.pk }}"><button name="do" value="cancel">Cancel invitation<span class="sr"> for {{ i.name }}</span></button></form>{% endif %}</li>{% endfor %}</ul>
+{% else %}<p>No invitation is waiting.</p>{% endif %}</section>
+
+{% if teaches %}<section aria-labelledby="h-invite"><h2 id="h-invite">Invite a student</h2>
+<p>Enter the student’s name, email address and registration number. The student opens the private link, types the same registration number and creates the account. You or the Head of Department then activate it here.</p>
+<form method="post" class="card formcard">{% csrf_token %}<input type="hidden" name="do" value="invite">{% include 'campus/_form.html' %}
+<p><button class="primary">Create invitation</button></p></form></section>
+{% else %}<p class="meta">Lecturers invite their own students. You can activate or deactivate any student in this course.</p>{% endif %}
+{% endblock %}

@@ -110,6 +110,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "portal.middleware.Private",
     "portal.middleware.FirstPassword",
     "portal.middleware.Subscription",
     "django.contrib.messages.middleware.MessageMiddleware",

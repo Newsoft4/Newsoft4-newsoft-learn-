@@ -26,6 +26,8 @@ class Headers:
             )
         response = self.get_response(request)
         response["Cache-Control"] = "private, no-store"
+        # Not for search engines or web archives.
+        response["X-Robots-Tag"] = "noindex, nofollow, noarchive, nosnippet"
         room = (
             ' "https://%s"' % settings.LIVE_SERVER
             if settings.LIVE_EMBED and "/live/" in request.path
@@ -86,6 +88,29 @@ class FirstPassword:
         return self.get_response(request)
 
 
+def inside(request):
+    """Signed in, or holding a valid invitation link opened in this browser."""
+    return request.user.is_authenticated or bool(request.session.get("invited"))
+
+
+class Private:
+    """Learn App is hidden from the general public. Its guide, manuals and
+    notices open only for people who are signed in or who have opened a valid
+    invitation link. Everyone else is sent to the sign-in page."""
+
+    hidden = ("/guide/", "/help/", "/manual/", "/install/", "/privacy/")
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        if request.path.startswith(self.hidden) and not inside(request):
+            from django.contrib.auth.views import redirect_to_login
+
+            return redirect_to_login(request.get_full_path(), "/login/")
+        return self.get_response(request)
+
+
 class Subscription:
     """Pause an institution whose subscription year has ended with automatic
     renewal switched off. Records are kept; public pages stay open."""
@@ -121,6 +146,24 @@ class Subscription:
             from django.shortcuts import render
 
             return render(request, "paused.html", {"text": text}, status=403)
+        if (
+            u.is_authenticated
+            and u.role == "student"
+            and not u.activated
+            and not u.is_superuser
+            and not request.path.startswith(self.open_paths)
+        ):
+            text = (
+                "Your account has been created with registration number %s. It "
+                "starts working when your lecturer or Head of Department "
+                "activates it. Tell your lecturer that you have registered."
+                % (u.student_id or "(none)")
+            )
+            if request.path.startswith(("/api/", "/speech/")):
+                return JsonResponse({"error": text}, status=403)
+            from django.shortcuts import render
+
+            return render(request, "waiting.html", {"text": text}, status=403)
         return self.get_response(request)
 
 
@@ -131,6 +174,7 @@ def site(request):
         "LIVE_SERVER": settings.LIVE_SERVER,
         "ADDRESS": settings.SITE_HOST or request.get_host(),
         "RENEWALS": _renewals(request),
+        "INSIDE": inside(request),
         "ADMIN_EMAIL_SHOWN": settings.ADMIN_EMAIL,
     }
 

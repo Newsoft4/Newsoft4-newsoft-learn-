@@ -37,6 +37,7 @@ This is the step that decides whether the pilot serves the people it is for. Aut
 
 - [ ] Each lecturer has read `/manual/lecturers/`, especially section 4 (publish text, not scans) and section 15.
 - [ ] Each course has at least one reading with headings, checked with Check structure.
+- [ ] Lecturers have each class list with registration numbers and email addresses, and know to check the number before selecting Activate.
 - [ ] Lecturers know that only free-to-share books go into Free books.
 - [ ] Lecturers know that the similarity report compares work inside Learn App only, and that a high figure is a reason to read closely, not proof.
 

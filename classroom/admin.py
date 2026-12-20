@@ -13,6 +13,7 @@ from .models import (
     Person,
     Resource,
     audit,
+    clean_id,
 )
 
 admin.site.site_header = "Learn App administration"
@@ -75,7 +76,7 @@ class Accounts(UserAdmin):
     fieldsets = UserAdmin.fieldsets + (
         (
             "Learning access",
-            {"fields": ("institution", "department", "role", "must_change")},
+            {"fields": ("institution", "department", "role", "student_id", "activated", "must_change")},
         ),
     )
     add_fieldsets = UserAdmin.add_fieldsets + (
@@ -150,7 +151,7 @@ class Invitations(admin.ModelAdmin):
 
     list_display = ["__str__", "role", "institution", "course", "state", "expires"]
     list_filter = ["role", "institution"]
-    fields = ["role", "institution", "department", "course", "name", "email"]
+    fields = ["role", "institution", "department", "course", "name", "email", "student_id"]
     actions = ["cancel"]
 
     def has_change_permission(self, request, obj=None):
@@ -166,6 +167,7 @@ class Invitations(admin.ModelAdmin):
             course=obj.course,
             name=obj.name,
             email=obj.email,
+            student_id=clean_id(obj.student_id) if obj.role == "student" else "",
             created_by=request.user,
         )
         obj.pk = invite.pk

@@ -119,3 +119,14 @@ Not verified:
 - Offline copies on a real Android phone and a real iPhone. Browsers may clear a site's stored data when the device is short of space, and Safari may clear it for a site that is not installed to the home screen and has not been used for some days. Large videos were not tried.
 - The similarity check on real coursework. It compares exact wording in runs of five words, so paraphrased or translated copying is not found, and it knows nothing outside Learn App.
 - The daily renewal email from the real server, which needs the mail settings.
+
+## Release 2.5 checks (20 December 2026)
+
+Verified:
+- 79 Django tests pass on SQLite and on PostgreSQL 16. The 8 new tests cover: an invitation needing name, email and registration number, and refusing a number or email already in use; the student having to type the matching number; the account waiting for activation; activation and deactivation by the lecturer and by the Head of Department, and by nobody else; the class register and its CSV; sign-in with the registration number, and the same number at two institutions; the number on attendance, grades, marking and similarity pages; a stranger seeing only the sign-in form, with every other page redirecting; an invitation link opening the guide and manuals in that browser only; signing out hiding them again.
+- The main Chrome walkthrough now covers 53 page states, including a wrong registration number, the waiting page, the class register for the lecturer and for the Head of Department, and activation. The other walkthroughs (19, 17 and 16 page states) were repeated. No automated accessibility violations.
+- In the browser a stranger's page showed the sign-in form and no description, enquiry address or manual links, and the guide, help and manual addresses redirected to sign-in.
+
+Not verified:
+- Hiding depends on search engines honouring the no-index instruction; a site already listed can take time to disappear. The sign-in address stays reachable so that invited people can sign in.
+- The registration-number and activation steps with real class lists and real students, including blind students.

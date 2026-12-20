@@ -2,7 +2,7 @@
 {% block title %}Overview{% endblock %}
 {% block body %}
 <h1>{{ course.code }}: {{ course.title }}</h1>
-<p class="meta">Lecturer: {{ course.lecturer.label }}{% if teaches %} · {{ students }} student{{ students|pluralize }} · <a href="/">Invite or manage students on the home page</a>{% endif %}</p>
+<p class="meta">Lecturer: {{ course.lecturer.label }}{% if teaches %} · {{ students }} student{{ students|pluralize }} · <a href="/c/{{ course.pk }}/register/">Class register: invite and activate students</a>{% endif %}</p>
 
 <section aria-labelledby="h-live"><h2 id="h-live">Next live classes</h2>
 {% if live %}<ul class="rows">{% for x in live %}<li><a href="/c/{{ course.pk }}/live/{{ x.pk }}/">{{ x.title }}</a>{% if x.state == "open" %} <strong class="pill">Open now</strong>{% endif %}<br><span class="meta">{{ x.starts|date:"l j F Y, g:i A" }} WAT, {{ x.minutes }} minutes</span></li>{% endfor %}</ul>

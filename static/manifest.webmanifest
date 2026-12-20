@@ -1,7 +1,7 @@
 {
   "name": "Learn App",
   "short_name": "Learn",
-  "description": "Accessible course reading, listening and private questions to lecturers.",
+  "description": "Learn App. Private platform, by invitation only.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#f7f9f8",

@@ -12,18 +12,18 @@
 <p>You can change between the two roles at any time from the bottom of each page. Ask a question as the student, then answer it as the lecturer.</p>
 {% else %}
 <h1>Sign in</h1>
-<p>Learn App serves tertiary institutions in Nigeria and is built first for blind and low-vision students. <a href="/guide/">How to use Learn App with a screen reader</a>. <a href="/help/">Manuals for students and lecturers</a>.</p>
-<p>Learn App is open by invitation only. If you have an invitation, open its private link to create your account, then sign in here.</p>
+<p>This is a private platform. Access is by invitation only. If you have an invitation, open its private link to create your account, then sign in here.</p>
+{% if INSIDE %}<p><a href="/guide/">How to use Learn App with a screen reader</a>. <a href="/help/">Manuals for students and lecturers</a>.</p>{% endif %}
 <form method="post" action="/login/">
 {% csrf_token %}
-{% if form.errors %}<div class="warning" role="alert">Sign-in failed. Check your email address or username and your password, or contact your institution.</div>{% endif %}
-<label for="user">Email address or username</label><input id="user" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required value="{{ form.username.value|default:'' }}">
+{% if form.errors %}<div class="warning" role="alert">Sign-in failed. Check your email address, registration number or username and your password, or contact the person who invited you.</div>{% endif %}
+<label for="user">Email address, registration number or username</label><input id="user" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required value="{{ form.username.value|default:'' }}">
 <label for="pass">Password</label><input id="pass" type="password" name="password" autocomplete="current-password" required>
 <label class="checkline"><input type="checkbox" id="reveal" data-reveal="pass"> Show password</label>
 <input name="next" type="hidden" value="{{ next }}">
 <button class="primary wide">Sign in</button>
 </form>
-<p>No invitation, or need a password reset? Contact your lecturer or your institution’s learning support team.</p>
-<a href="/login/?next=/text/">Sign in to the text-only library</a>
+<p>Forgotten your password? Contact the person who invited you.</p>
+<a href="/login/?next=/text/">Sign in to the text-only version</a>
 {% endif %}
 {% endblock %}

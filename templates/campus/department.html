@@ -37,8 +37,8 @@
 
 <section aria-labelledby="h-courses"><h2 id="h-courses">Courses in the department</h2>
 {% if courses %}<div class="scroll" role="region" aria-label="Courses table" tabindex="0"><table><caption class="sr">Courses in {{ department.name }}</caption>
-<thead><tr><th scope="col">Course</th><th scope="col">Lecturer</th><th scope="col">Students</th></tr></thead>
-<tbody>{% for c in courses %}<tr><th scope="row">{{ c.code }}: {{ c.title }}</th><td>{{ c.lecturer.label }}</td><td>{{ c.size }}</td></tr>{% endfor %}</tbody></table></div>
+<thead><tr><th scope="col">Course</th><th scope="col">Lecturer</th><th scope="col">Students</th><th scope="col">Waiting for activation</th><th scope="col">Class register</th></tr></thead>
+<tbody>{% for c in courses %}<tr><th scope="row">{{ c.code }}: {{ c.title }}</th><td>{{ c.lecturer.label }}</td><td>{{ c.size }}</td><td>{% if c.pending %}<strong>{{ c.pending }}</strong>{% else %}0{% endif %}</td><td><a href="/c/{{ c.pk }}/register/">Open the register<span class="sr"> for {{ c.code }}</span></a></td></tr>{% endfor %}</tbody></table></div>
 {% else %}<p>No course has been created yet.</p>{% endif %}
-<p class="meta">You see course names and numbers only. Course content, marks and messages stay between each lecturer and their students.</p></section>
+<p class="meta">Each class register lists the students with their registration numbers, and lets you activate or deactivate a student. Course content, marks and messages stay between each lecturer and their students.</p></section>
 {% endblock %}

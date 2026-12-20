@@ -24,6 +24,7 @@ from django.utils import timezone
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_http_methods, require_POST
 
+from .models import clean_id
 from .models import (
     Attendance,
     AuditEvent,
@@ -269,6 +270,41 @@ def invite_link(request, token):
     return request.build_absolute_uri(path)
 
 
+def student_invite_problem(school, c, name, email, student_id):
+    """Why a lecturer's invitation to a student cannot be made, or None."""
+    if not name:
+        return "Enter the student's name."
+    if not email:
+        return "Enter the student's email address."
+    try:
+        validate_email(email)
+    except ValidationError:
+        return "Enter a valid email address."
+    if len(student_id) < 3:
+        return "Enter the student's registration number."
+    if Person.objects.filter(institution=school, student_id=student_id).exists():
+        return (
+            "A student with registration number %s already has an account. "
+            "Give that student the course join code instead." % student_id
+        )
+    if Person.objects.filter(email__iexact=email).exists():
+        return (
+            "An account with this email address already exists. Give that "
+            "student the course join code instead."
+        )
+    waiting = Invitation.objects.filter(
+        institution=school, used_at=None, revoked=False, expires__gt=timezone.now()
+    )
+    if waiting.filter(student_id=student_id).exclude(course=c).exists():
+        return (
+            "Registration number %s already has a waiting invitation from "
+            "another course." % student_id
+        )
+    # A new invitation for the same student in this course replaces the old one.
+    waiting.filter(course=c, student_id=student_id).update(revoked=True)
+    return None
+
+
 def send_invitation(invite, link):
     """Email the link when a mail server is configured. Returns True if sent."""
     if not (invite.email and settings.EMAIL_HOST):
@@ -405,13 +441,10 @@ def act(request, action):
         c = get_object_or_404(courses(u), pk=number(data, "course"))
         name = str(data.get("name") or "").strip()[:120]
         email = str(data.get("email") or "").strip()[:254]
-        if not name and not email:
-            raise ValueError("Enter the student's name or email address.")
-        if email:
-            try:
-                validate_email(email)
-            except ValidationError:
-                raise ValueError("Enter a valid email address.")
+        student_id = clean_id(data.get("student_id"))
+        problem = student_invite_problem(u.institution, c, name, email, student_id)
+        if problem:
+            raise ValueError(problem)
         if (
             Invitation.objects.filter(
                 course=c, used_at=None, revoked=False, expires__gt=timezone.now()
@@ -425,10 +458,11 @@ def act(request, action):
             course=c,
             name=name,
             email=email,
+            student_id=student_id,
             created_by=u,
         )
         link = invite_link(request, token)
-        audit(u, "student_invited", c.code)
+        audit(u, "student_invited", "%s %s" % (c.code, student_id))
         return {
             "link": link,
             "expires": invite.expires,
@@ -598,11 +632,22 @@ def api(request, action, pk=None):
             c = get_object_or_404(courses(u), pk=pk)
             result = {
                 "people": [
-                    dict(id=p.id, name=p.label, user=p.username)
+                    dict(
+                        id=p.id,
+                        name=p.label,
+                        user=p.username,
+                        student_id=p.student_id,
+                        active=p.activated,
+                    )
                     for p in c.students.filter(institution=u.institution)
                 ],
                 "invited": [
-                    dict(id=i.id, name=i.name or i.email, expires=i.expires)
+                    dict(
+                        id=i.id,
+                        name=i.name or i.email,
+                        student_id=i.student_id,
+                        expires=i.expires,
+                    )
                     for i in Invitation.objects.filter(
                         course=c,
                         used_at=None,
@@ -634,9 +679,12 @@ def home(request):
     if not request.user.is_authenticated:
         if request.method != "GET":
             return redirect("/login/")
-        if settings.DEMO:
+        from portal.middleware import inside
+
+        if settings.DEMO or not inside(request):
+            # The general public sees the sign-in page and nothing else.
             return SignIn.as_view()(request)
-        # The public website: what Learn App is and how to join the pilot.
+        # A person holding an invitation: what Learn App is and how it works.
         return render(request, "campus/welcome.html", {"tab": "welcome"})
     if request.user.is_superuser:
         return redirect("/admin/")
@@ -741,6 +789,10 @@ def openapi(request):
     return JsonResponse(spec)
 
 
+def robots(request):
+    return HttpResponse("User-agent: *\nDisallow: /\n", content_type="text/plain")
+
+
 def privacy(request):
     return render(request, "privacy.html")
 
@@ -792,8 +844,21 @@ class Join(BaseUserCreationForm):
         model = Person
         fields = ("first_name", "last_name", "email", "username")
 
-    def __init__(self, *args, fixed_email="", **kwargs):
+    def __init__(self, *args, fixed_email="", student_id="", school=None, **kwargs):
         super().__init__(*args, **kwargs)
+        self.student_id, self.school = student_id, school
+        if student_id:
+            from django import forms
+
+            self.fields["registration"] = forms.CharField(
+                label="Student registration number",
+                max_length=40,
+                help_text=(
+                    "Type your own registration (matriculation) number. It must "
+                    "match the number your lecturer entered."
+                ),
+            )
+            self.order_fields(["registration"])
         for name in ("first_name", "last_name", "email"):
             self.fields[name].required = True
         self.fields["email"].help_text = "You can sign in with this address."
@@ -805,6 +870,19 @@ class Join(BaseUserCreationForm):
             # The invitation was issued to this address and it cannot be changed.
             self.fields["email"].disabled = True
             self.fields["email"].initial = fixed_email
+
+    def clean_registration(self):
+        typed = clean_id(self.cleaned_data["registration"])
+        if typed.replace(" ", "") != self.student_id.replace(" ", ""):
+            raise ValidationError(
+                "This does not match the registration number on your invitation. "
+                "Check it, or ask your lecturer to invite you again with the right number."
+            )
+        if Person.objects.filter(institution=self.school, student_id=self.student_id).exists():
+            raise ValidationError(
+                "This registration number already has an account. Sign in, or ask your lecturer."
+            )
+        return self.student_id
 
     def clean_email(self):
         email = (self.fixed_email or self.cleaned_data["email"]).strip()
@@ -839,6 +917,8 @@ def accept(request, token):
             },
             status=403,
         )
+    # A valid invitation opens the guide, manuals and notices in this browser.
+    request.session["invited"] = True
     start = (
         Person(is_staff=True, is_superuser=True)
         if invite.role == "admin"
@@ -851,7 +931,13 @@ def accept(request, token):
     form = Join(
         request.POST or None,
         instance=start,
-        fixed_email=invite.email if invite.role in ("admin", "hod") else "",
+        fixed_email=(
+            invite.email
+            if invite.role in ("admin", "hod") or invite.student_id
+            else ""
+        ),
+        student_id=invite.student_id if invite.role == "student" else "",
+        school=invite.institution,
         initial={"email": invite.email},
     )
     if request.method == "POST" and form.is_valid():
@@ -868,6 +954,11 @@ def accept(request, token):
                 person.institution = locked.institution
                 person.department = locked.department
             person.email = form.cleaned_data["email"]
+            if locked.role == "student":
+                person.student_id = locked.student_id
+                # A student invited into a course waits for the lecturer or the
+                # Head of Department to activate the account.
+                person.activated = not locked.course_id
             person.save()
             if locked.course_id and locked.role == "student":
                 locked.course.students.add(person)

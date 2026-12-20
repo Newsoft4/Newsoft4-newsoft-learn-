@@ -12,7 +12,7 @@
 <h2>Students' work</h2>
 {% for student, s, form in rows %}
 <section class="card post" {% if s %}id="work{{ s.pk }}" tabindex="-1"{% endif %} aria-labelledby="w{{ student.pk }}">
-<h3 id="w{{ student.pk }}">{{ student.label }}</h3>
+<h3 id="w{{ student.pk }}">{{ student.label }}{% if student.student_id %} · {{ student.student_id }}{% endif %}</h3>
 {% if s %}<p class="meta">Handed in {{ s.submitted|date:"j F Y, g:i A" }}{% if s.late %} <strong>(late)</strong>{% endif %}{% if s.grade is not None %} · Marked {{ s.grade|floatformat:"-1" }} out of {{ work.points }}{% else %} · <strong>Not yet marked</strong>{% endif %}</p>
 {% if s.text %}<div class="answer">{{ s.text|linebreaks }}</div>{% endif %}
 {% if s.file %}<p><a href="/c/{{ course.pk }}/work/{{ s.pk }}/">Download file: {{ s.filename }}<span class="sr"> from {{ student.label }}</span></a></p>{% endif %}

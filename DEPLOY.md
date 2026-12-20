@@ -105,6 +105,20 @@ A live class opens a private room on a Jitsi-compatible meeting server. The defa
 - `LIVE_EMBED=1` shows the room inside the app. Use it only with a server that permits embedding, such as your own Jitsi server.
 - A lecturer can also paste a Zoom, Google Meet or Microsoft Teams link for a class.
 
+## Hidden from the general public
+
+Learn App does not present itself to the public. A person who is not signed in and has not opened a valid invitation link sees only a sign-in form with the words “private platform, by invitation only”. The description page, guide, manuals, install steps and privacy notice redirect to sign-in. Opening a valid invitation link unlocks those pages in that browser. Every response carries `X-Robots-Tag: noindex`, and `/robots.txt` disallows everything, so search engines are asked not to list the site.
+
+The sign-in address itself has to stay reachable, or invited people could not sign in. To restrict it further, limit access by network in Apache or at the firewall.
+
+## Students, registration numbers and activation
+
+- A lecturer invites each student with name, email address and student registration number, in the course's **Class register** or the Students button on Home.
+- The student must type the same registration number to create the account. The number is unique within an institution and can be used to sign in.
+- The new account waits until the lecturer of the course or the Head of Department selects **Activate** in the Class register. Either can deactivate and reactivate later. Nothing is deleted.
+- The Class register (`/c/<course>/register/`) is the record for each course, open to its lecturer and to the Head of Department, with a CSV download. Registration numbers also appear on attendance, grades, marking and the similarity report.
+- Students who already had accounts before release 2.5 stay active. Their registration number can be entered in administration under People.
+
 ## Subscriptions
 
 Each institution has a subscription year of 365 days, starting on the day it is added. No payment is taken by Learn App.

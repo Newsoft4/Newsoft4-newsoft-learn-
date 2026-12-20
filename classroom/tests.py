@@ -21,6 +21,15 @@ from .models import (
 from .views import sections
 
 
+
+def invited():
+    """A browser in which a valid invitation link has been opened."""
+    client = Client()
+    session = client.session
+    session["invited"] = True
+    session.save()
+    return client
+
 class LearnTests(TestCase):
     @classmethod
     def setUpTestData(cls):
@@ -462,7 +471,8 @@ class ReleaseTests(LearnTests):
         self.assertFalse(Message.objects.filter(seen=False).exists())
 
     def test_public_pages_and_audit_has_no_message_text(self):
-        self.assertContains(self.client.get("/privacy/"), "Privacy notice")
+        self.assertEqual(self.client.get("/privacy/").status_code, 302)
+        self.assertContains(invited().get("/privacy/"), "Privacy notice")
         self.assertContains(self.client.get("/"), "Sign in")
         self.assertEqual(self.client.get("/nothing-here/").status_code, 404)
         self.assertEqual(
@@ -524,7 +534,7 @@ class ReleaseTests(LearnTests):
             ALLOWED_HOSTS=[host, host[4:]],
             LIVE=True,
         ):
-            ok = self.client.get("/privacy/", HTTP_HOST=host)
+            ok = self.client.get("/health/", HTTP_HOST=host)
             self.assertEqual(ok.status_code, 200)
             self.assertEqual(ok["Cross-Origin-Resource-Policy"], "same-origin")
             self.assertNotIn("Access-Control-Allow-Origin", ok)
@@ -557,6 +567,7 @@ class ReleaseTests(LearnTests):
                 course=self.c.pk,
                 name="Halima Sani",
                 email="halima@example.edu.ng",
+                student_id="pol/2026/017",
             ).json()
         self.assertTrue(r["emailed"])
         self.assertIn(r["link"], mail.outbox[0].body)
@@ -577,7 +588,7 @@ class ReleaseTests(LearnTests):
                 "first_name": "Halima",
                 "last_name": "Sani",
                 "username": "halima",
-                "email": "halima@example.com",
+                "registration": "POL/2026/017",
                 "password1": "short",
                 "password2": "short",
             },
@@ -590,7 +601,7 @@ class ReleaseTests(LearnTests):
                 "first_name": "Halima",
                 "last_name": "Sani",
                 "username": "halima",
-                "email": "halima@example.com",
+                "registration": "pol/2026/017",
                 "password1": "a quiet reading room 9",
                 "password2": "a quiet reading room 9",
             },
@@ -600,11 +611,21 @@ class ReleaseTests(LearnTests):
         self.assertEqual((halima.role, halima.institution), ("student", self.uni))
         self.assertFalse(halima.is_staff or halima.is_superuser)
         self.assertIn(halima, self.c.students.all())
+        # The number is stored in capitals, and the account waits for activation.
+        self.assertEqual(halima.student_id, "POL/2026/017")
+        self.assertEqual(halima.email, "halima@example.edu.ng")
+        self.assertFalse(halima.activated)
+        self.assertEqual(anon.get("/api/state/").status_code, 403)
+        self.assertContains(anon.get("/"), "Waiting for activation", status_code=403)
+        Person.objects.filter(pk=halima.pk).update(activated=True)
         self.assertEqual(len(anon.get("/api/state/").json()["books"]), 1)
         # The link works once.
         self.assertEqual(Client().get(path).status_code, 404)
         # Cancelled and expired invitations stop working.
-        link = self.post(self.t, "invite", course=self.c.pk, name="Late").json()["link"]
+        link = self.post(
+            self.t, "invite", course=self.c.pk, name="Late",
+            email="late@example.edu.ng", student_id="POL/2026/099",
+        ).json()["link"]
         path = "/" + link.split("/", 3)[3]
         invite = Invitation.objects.get(name="Late")
         self.assertEqual(

@@ -53,8 +53,10 @@ class EmailSignIn(ModelBackend):
     """Let a person sign in with the email address on their account."""
 
     def authenticate(self, request, username=None, password=None, **kwargs):
-        if not username or "@" not in username or password is None:
+        if not username or password is None:
             return None
+        if "@" not in username:
+            return self.by_student_id(username, password)
         found = list(
             Person.objects.filter(email__iexact=username.strip(), is_active=True)[:2]
         )
@@ -65,6 +67,31 @@ class EmailSignIn(ModelBackend):
         if person.check_password(password) and self.user_can_authenticate(person):
             return person
         return None
+
+
+    def by_student_id(self, typed, password):
+        """Sign in with a student registration number. The number is unique
+        inside one institution, so the password decides between institutions."""
+        from .models import clean_id
+
+        number = clean_id(typed)
+        found = (
+            list(
+                Person.objects.filter(
+                    student_id=number, role="student", is_active=True
+                )[:6]
+            )
+            if len(number) >= 3
+            else []
+        )
+        matched = [
+            p
+            for p in found
+            if p.check_password(password) and self.user_can_authenticate(p)
+        ]
+        if not found:
+            Person().set_password(password)  # Spend the same time either way.
+        return matched[0] if len(matched) == 1 else None
 
 
 # ---------------------------------------------------------------- helpers
@@ -781,12 +808,20 @@ def live(request, pk, item):
             out = io.StringIO()
             sheet = csv.writer(out)
             sheet.writerow(
-                ["Student", "Username", "Attendance", "Joined", "Reason for absence"]
+                [
+                    "Student",
+                    "Registration number",
+                    "Username",
+                    "Attendance",
+                    "Joined",
+                    "Reason for absence",
+                ]
             )
             for s, a in register:
                 sheet.writerow(
                     [
                         s.label,
+                        s.student_id,
                         s.username,
                         "Present" if a and a.present else "Absent",
                         (
@@ -1237,13 +1272,13 @@ def grades(request, pk):
         out = io.StringIO()
         sheet = csv.writer(out)
         sheet.writerow(
-            ["Student", "Username"]
+            ["Student", "Registration number", "Username"]
             + ["%s (out of %d)" % (a.title, a.points) for a in work]
             + ["Total"]
         )
         for student, cells, total in table:
             sheet.writerow(
-                [student.label, student.username]
+                [student.label, student.student_id, student.username]
                 + ["" if not x or x.grade is None else x.grade for x in cells]
                 + ["" if total is None else total]
             )
@@ -1377,9 +1412,17 @@ def department(request):
             ),
             "waiting": waiting,
             "lecturers": lecturers,
-            "courses": Course.objects.filter(department=dept)
+            "courses": Course.objects.filter(
+                Q(department=dept) | Q(lecturer__department=dept),
+                institution_id=u.institution_id,
+            )
             .select_related("lecturer")
-            .annotate(size=Count("students"))
+            .annotate(
+                size=Count("students", distinct=True),
+                pending=Count(
+                    "students", filter=Q(students__activated=False), distinct=True
+                ),
+            )
             .order_by("code"),
             "mail": bool(settings.EMAIL_HOST),
         },
@@ -1668,4 +1711,152 @@ def reading_offline(request, pk, item):
                 for s in b.sections
             ],
         }
+    )
+
+
+# ------------------------------------------------ class register
+
+
+class StudentInviteForm(Plain):
+    name = forms.CharField(label="Student's full name", max_length=120)
+    email = forms.EmailField(label="Student's email address", max_length=254)
+    student_id = forms.CharField(
+        label="Student registration number",
+        max_length=40,
+        help_text="The matriculation or registration number. The student must "
+        "type the same number to create the account.",
+    )
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def class_register(request, pk):
+    """The record of who is in a course, for its lecturer and for the Head of
+    Department: registration number, email, status and who activated."""
+    from .models import clean_id
+    from .views import invite_link, send_invitation, student_invite_problem
+
+    u = request.user
+    if u.is_superuser or not u.institution_id:
+        raise Http404
+    c = get_object_or_404(
+        Course.objects.select_related("lecturer", "department"),
+        pk=pk,
+        institution_id=u.institution_id,
+    )
+    teaches = u.role == "lecturer" and c.lecturer_id == u.id
+    heads = (
+        u.role == "hod"
+        and u.department_id
+        and u.department_id in (c.department_id, c.lecturer.department_id)
+    )
+    if not (teaches or heads):
+        raise Http404
+    here = "/c/%d/register/" % c.pk
+    form, made = StudentInviteForm(), None
+    if request.method == "POST":
+        do = request.POST.get("do")
+        if do in ("activate", "deactivate"):
+            s = get_object_or_404(
+                c.students.filter(role="student"), pk=request.POST.get("student")
+            )
+            s.activated = do == "activate"
+            s.activated_by = u if s.activated else None
+            s.activated_at = timezone.now() if s.activated else None
+            s.save(update_fields=["activated", "activated_by", "activated_at"])
+            audit(u, "student_" + do + "d", "%s %s" % (c.code, s.student_id))
+            messages.success(
+                request,
+                "%s is now active." % s.label
+                if s.activated
+                else "%s is deactivated and cannot use Learn App until activated again."
+                % s.label,
+            )
+            return redirect(here)
+        if do == "cancel" and teaches:
+            Invitation.objects.filter(
+                pk=request.POST.get("invitation") or 0, course=c, used_at=None
+            ).update(revoked=True)
+            audit(u, "invitation_cancelled")
+            messages.success(request, "Invitation cancelled.")
+            return redirect(here)
+        if do == "invite" and teaches:
+            form = StudentInviteForm(request.POST)
+            if form.is_valid() and not slow(request, "invite"):
+                d = form.cleaned_data
+                number = clean_id(d["student_id"])
+                problem = student_invite_problem(
+                    u.institution, c, d["name"], d["email"], number
+                )
+                if problem:
+                    form.add_error(None, problem)
+                else:
+                    invite, token = Invitation.issue(
+                        role="student",
+                        institution=u.institution,
+                        course=c,
+                        name=d["name"],
+                        email=d["email"],
+                        student_id=number,
+                        created_by=u,
+                    )
+                    link = invite_link(request, token)
+                    made = (invite, link, send_invitation(invite, link))
+                    audit(u, "student_invited", "%s %s" % (c.code, number))
+                    form = StudentInviteForm()
+    students = list(
+        c.students.select_related("activated_by").order_by("last_name", "first_name")
+    )
+    invited = list(
+        Invitation.objects.filter(
+            course=c, used_at=None, revoked=False, expires__gt=timezone.now()
+        )
+    )
+    if request.GET.get("format") == "csv":
+        out = io.StringIO()
+        sheet = csv.writer(out)
+        sheet.writerow(
+            ["Student", "Registration number", "Email", "Username", "Status",
+             "Activated by", "Activated on", "Account created"]
+        )
+        for s in students:
+            sheet.writerow(
+                [
+                    s.label,
+                    s.student_id,
+                    s.email,
+                    s.username,
+                    "Active" if s.activated else "Waiting for activation",
+                    s.activated_by.label if s.activated_by else "",
+                    timezone.localtime(s.activated_at).strftime("%Y-%m-%d %H:%M")
+                    if s.activated_at
+                    else "",
+                    timezone.localtime(s.date_joined).strftime("%Y-%m-%d"),
+                ]
+            )
+        for i in invited:
+            sheet.writerow(
+                [i.name, i.student_id, i.email, "", "Invited, not yet registered", "", "", ""]
+            )
+        response = HttpResponse(out.getvalue(), content_type="text/csv; charset=utf-8")
+        response["Content-Disposition"] = 'attachment; filename="%s register.csv"' % (
+            re.sub(r"[^A-Za-z0-9 -]", "", c.code) or "course"
+        )
+        audit(u, "register_downloaded", c.code)
+        return response
+    return render(
+        request,
+        "campus/register.html",
+        {
+            "course": c if teaches else None,
+            "shown": c,
+            "tab": "register" if teaches else "department",
+            "teaches": teaches,
+            "students": students,
+            "invited": invited,
+            "waiting": sum(1 for s in students if not s.activated),
+            "form": form,
+            "made": made,
+        },
+        status=400 if form.errors else 200,
     )

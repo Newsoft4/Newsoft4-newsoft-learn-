@@ -1,3 +1,4 @@
+import re
 import secrets
 
 import hashlib
@@ -13,6 +14,11 @@ from django.utils import timezone
 
 def invitation():
     return secrets.token_hex(6).upper()
+
+
+def clean_id(value):
+    """A registration number as stored: capitals, single spaces."""
+    return re.sub(r"\s+", " ", str(value or "").strip()).upper()[:40]
 
 
 YEAR = timedelta(days=365)
@@ -134,10 +140,36 @@ class Person(AbstractUser):
         default=False,
         help_text="The person must choose a new password before using the app.",
     )
+    student_id = models.CharField(
+        "student registration number", max_length=40, blank=True
+    )
+    activated = models.BooleanField(
+        default=True,
+        help_text="A student invited by a lecturer waits here until the lecturer "
+        "or the Head of Department activates the account.",
+    )
+    activated_by = models.ForeignKey(
+        "self", null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
+        editable=False,
+    )
+    activated_at = models.DateTimeField(null=True, blank=True, editable=False)
+
+    class Meta(AbstractUser.Meta):
+        constraints = [
+            models.UniqueConstraint(
+                fields=["institution", "student_id"],
+                condition=~models.Q(student_id=""),
+                name="one_student_id_in_institution",
+            )
+        ]
 
     @property
     def label(self):
         return self.get_full_name() or self.username
+
+    def save(self, *args, **kwargs):
+        self.student_id = clean_id(self.student_id)
+        super().save(*args, **kwargs)
 
     def clean(self):
         super().clean()
@@ -276,6 +308,12 @@ class Invitation(models.Model):
     )
     name = models.CharField("invited person", max_length=120, blank=True)
     email = models.EmailField(blank=True)
+    student_id = models.CharField(
+        "student registration number",
+        max_length=40,
+        blank=True,
+        help_text="The student must type the same number to create the account.",
+    )
     created_by = models.ForeignKey(
         Person, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
     )

@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en-NG"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}Courses{% endblock %}{% if course %} · {{ course.code }}{% endif %} · Learn App</title>
-<meta name="theme-color" content="#00634f"><link rel="icon" href="/static/mark.svg"><link rel="apple-touch-icon" href="/static/icon-192.png"><link rel="manifest" href="/static/manifest.webmanifest">
+<meta name="robots" content="noindex, nofollow, noarchive"><meta name="theme-color" content="#00634f"><link rel="icon" href="/static/mark.svg"><link rel="apple-touch-icon" href="/static/icon-192.png"><link rel="manifest" href="/static/manifest.webmanifest">
 <link rel="stylesheet" href="/static/style.css"><script src="/static/basic.js"></script><script src="/static/offline.js"></script></head>
 <body class="campus"><a class="skip" href="#main">Skip to main content</a>
 <header><div class="wrap"><a class="brand" href="/"><img src="/static/mark.svg" alt="" width="44" height="42"><span>Learn <strong>App</strong></span></a>
@@ -23,6 +23,7 @@
 <li><a href="/c/{{ course.pk }}/discussions/" {% if tab == "discussions" %}aria-current="page"{% endif %}>Discussions</a></li>
 <li><a href="/c/{{ course.pk }}/assignments/" {% if tab == "assignments" %}aria-current="page"{% endif %}>Assignments</a></li>
 <li><a href="/c/{{ course.pk }}/grades/" {% if tab == "grades" %}aria-current="page"{% endif %}>Grades</a></li>
+{% if teaches %}<li><a href="/c/{{ course.pk }}/register/" {% if tab == "register" %}aria-current="page"{% endif %}>Class register</a></li>{% endif %}
 </ul></div></nav>{% endif %}
 <main id="main" tabindex="-1">
 {% if messages %}<div class="notices" role="status" tabindex="-1" data-focus>{% for m in messages %}<p class="notice {{ m.tags }}">{{ m }}</p>{% endfor %}</div>{% endif %}

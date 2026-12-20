@@ -1,0 +1,6 @@
+{% extends 'base.html' %}
+{% block title %}Waiting for activation{% endblock %}
+{% block body %}<h1>Waiting for activation</h1><p>{{ text }}</p>
+<p>While you wait you can read the <a href="/manual/students/">student manual</a> and the <a href="/guide/">guide for blind and low-vision users</a>.</p>
+<p><a class="btn primary" href="/">Check again</a></p>
+<form method="post" action="/logout/">{% csrf_token %}<button>Sign out</button></form>{% endblock %}

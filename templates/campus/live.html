@@ -27,8 +27,8 @@
 {% if register %}
 <div class="scroll" role="region" aria-label="Attendance table" tabindex="0"><table>
 <caption class="sr">Attendance for {{ live.title }}</caption>
-<thead><tr><th scope="col">Student</th><th scope="col">Attendance</th><th scope="col">Reason for absence</th><th scope="col">Change</th></tr></thead>
-<tbody>{% for s, a in register %}<tr><th scope="row">{{ s.label }}</th>
+<thead><tr><th scope="col">Student</th><th scope="col">Registration number</th><th scope="col">Attendance</th><th scope="col">Reason for absence</th><th scope="col">Change</th></tr></thead>
+<tbody>{% for s, a in register %}<tr><th scope="row">{{ s.label }}</th><td>{{ s.student_id|default:"None" }}</td>
 <td>{% if a and a.present %}Present{% if a.joined %}, joined {{ a.joined|date:"g:i A" }}{% endif %}{% else %}Absent{% endif %}</td>
 <td>{% if a and a.reason %}{{ a.reason|linebreaksbr }}{% else %}None given{% endif %}</td>
 <td><form method="post">{% csrf_token %}<input type="hidden" name="student" value="{{ s.pk }}">

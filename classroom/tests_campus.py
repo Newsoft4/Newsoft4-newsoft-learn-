@@ -29,6 +29,15 @@ import tempfile
 MEDIA = tempfile.mkdtemp(prefix="learn-test-media-")
 
 
+
+def invited():
+    """A browser in which a valid invitation link has been opened."""
+    client = Client()
+    session = client.session
+    session["invited"] = True
+    session.save()
+    return client
+
 @override_settings(MEDIA_ROOT=MEDIA)
 class CampusTests(TestCase):
     @classmethod
@@ -467,7 +476,7 @@ class CampusTests(TestCase):
         self.assertContains(book, "41.5")
         self.assertContains(book, "To mark")
         sheet = t.get(self.base + "grades/?format=csv").content.decode()
-        self.assertIn("Student Test,student,41.5,41.5", sheet)
+        self.assertIn("Student Test,,student,41.5,41.5", sheet)
         self.assertEqual(
             s.get(self.base + "grades/?format=csv")["Content-Type"].split(";")[0],
             "text/html",
@@ -675,7 +684,7 @@ class CampusTests(TestCase):
         self.assertFalse(Invitation.objects.filter(name="No dept").exists())
 
     def test_public_pages_brand_and_upload_limits(self):
-        c = Client()
+        c = invited()
         home = c.get("/")
         self.assertContains(home, "Learn App")
         self.assertContains(home, "Powered by Newsoft")
@@ -699,7 +708,7 @@ class CampusTests(TestCase):
         ALLOWED_HOSTS=["www.learn.newsoftplc.net", "learn.newsoftplc.net"],
     )
     def test_one_address(self):
-        ok = Client().get("/privacy/", HTTP_HOST="www.learn.newsoftplc.net")
+        ok = Client().get("/login/", HTTP_HOST="www.learn.newsoftplc.net")
         self.assertEqual(ok.status_code, 200)
         moved = Client().get("/install/", HTTP_HOST="learn.newsoftplc.net")
         self.assertEqual(moved.status_code, 301)
@@ -752,15 +761,17 @@ class GuideAndBooksTests(TestCase):
         data.update(changes)
         return {k: v for k, v in data.items() if v is not None}
 
-    def test_guide_is_open_and_structured(self):
-        page = Client().get("/guide/")
+    def test_guide_is_open_to_invited_people_and_structured(self):
+        self.assertEqual(Client().get("/guide/").status_code, 302)
+        page = invited().get("/guide/")
         self.assertEqual(page.status_code, 200)
         html = page.content.decode()
         self.assertEqual(html.count("<h1"), 1)
         for words in ("TalkBack", "VoiceOver", "NVDA", "Skip to main content",
                       "Cannot attend?", "braille file", "For lecturers"):
             self.assertIn(words, html)
-        self.assertIn('href="/guide/"', Client().get("/login/").content.decode())
+        self.assertIn('href="/guide/"', invited().get("/login/").content.decode())
+        self.assertNotIn('href="/guide/"', Client().get("/login/").content.decode())
 
     def test_ten_free_collections_for_every_institution(self):
         from .models import Resource
@@ -837,8 +848,8 @@ class GuideAndBooksTests(TestCase):
 
 
 class PublicPagesTests(TestCase):
-    def test_public_website_and_manuals(self):
-        home = Client().get("/")
+    def test_website_and_manuals_for_invited_people(self):
+        home = invited().get("/")
         self.assertEqual(home.status_code, 200)
         html = home.content.decode()
         self.assertEqual(html.count("<h1"), 1)
@@ -853,11 +864,11 @@ class PublicPagesTests(TestCase):
             ("/manual/students/", "Send reason to my lecturer"),
             ("/manual/lecturers/", "Check structure"),
         ):
-            page = Client().get(path)
+            page = invited().get(path)
             self.assertEqual(page.status_code, 200, path)
             self.assertContains(page, words)
             self.assertEqual(page.content.decode().count("<h1"), 1)
-        self.assertEqual(Client().get("/manual/others/").status_code, 404)
+        self.assertEqual(invited().get("/manual/others/").status_code, 404)
         # Everything with records stays behind sign-in.
         for path in ("/courses/", "/books/", "/department/", "/text/", "/display/"):
             self.assertEqual(Client().get(path).status_code, 302, path)
@@ -883,7 +894,7 @@ class PublicPagesTests(TestCase):
                 institution=school, email=name + "@example.com",
             )
         owner = Person.objects.create_superuser("f4", "f4@example.com", "x" * 20)
-        visitor = Client()
+        visitor = invited()
         for path in ("/", "/login/", "/help/", "/guide/", "/manual/students/",
                      "/manual/lecturers/", "/install/", "/privacy/", "/nothing-here/"):
             html = visitor.get(path).content.decode()
@@ -1262,3 +1273,226 @@ class RenewalNoticeTests(TestCase):
         self.assertEqual(len(mail.outbox), 0)
         self.near.refresh_from_db()
         self.assertIsNone(self.near.renewal_noticed)
+
+
+class StudentIdTests(TestCase):
+    PW = "a private sentence 4 me"
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.uni = Institution.objects.create(name="ID School")
+        cls.other = Institution.objects.create(name="Other ID School")
+        cls.dept = Department.objects.create(institution=cls.uni, name="Law")
+        cls.dept2 = Department.objects.create(institution=cls.uni, name="Arts")
+
+        def person(name, role, school=cls.uni, **more):
+            return Person.objects.create_user(
+                username=name, email=name + "@example.com", password=cls.PW, role=role,
+                institution=school, first_name=name.title(), last_name="Test", **more,
+            )
+
+        cls.t = person("lect", "lecturer", department=cls.dept)
+        cls.t2 = person("lect2", "lecturer", department=cls.dept2)
+        cls.hod = person("hodlaw", "hod", department=cls.dept)
+        cls.hod2 = person("hodarts", "hod", department=cls.dept2)
+        cls.old = person("oldstudent", "student", student_id="law/001")
+        cls.c = Course.objects.create(
+            institution=cls.uni, department=cls.dept, lecturer=cls.t, code="LAW 1", title="Law"
+        )
+        cls.c.students.add(cls.old)
+        cls.reg = "/c/%d/register/" % cls.c.pk
+
+    def setUp(self):
+        cache.clear()
+
+    def as_(self, person):
+        client = Client()
+        client.force_login(person)
+        return client
+
+    def invite(self, **changes):
+        data = {"do": "invite", "name": "Ngozi Eze", "email": "ngozi@example.edu.ng", "student_id": "law/2026/044"}
+        data.update(changes)
+        return self.as_(self.t).post(self.reg, data)
+
+    def link_of(self, response):
+        import re as _re
+
+        return "/invite/" + _re.search(r"/invite/([\w-]+)/", response.content.decode()).group(1) + "/"
+
+    def join(self, path, registration, username="ngozi"):
+        return Client().post(
+            path,
+            {"first_name": "Ngozi", "last_name": "Eze", "username": username,
+             "registration": registration, "password1": self.PW, "password2": self.PW},
+        )
+
+    def test_invite_needs_email_and_registration_number(self):
+        self.assertContains(self.invite(student_id=""), "This field is required", status_code=400)
+        self.assertContains(self.invite(email=""), "This field is required", status_code=400)
+        # A number or an email address already in use is refused with the reason.
+        self.assertContains(self.invite(student_id="LAW/001"), "already has an account", status_code=400)
+        self.assertContains(self.invite(email="oldstudent@example.com"), "email address already exists", status_code=400)
+        self.assertFalse(Invitation.objects.exists())
+        made = self.invite()
+        self.assertContains(made, "LAW/2026/044")
+        self.assertEqual(Invitation.objects.get().student_id, "LAW/2026/044")
+        # Inviting the same student again replaces the first link.
+        self.invite()
+        self.assertEqual(Invitation.objects.filter(revoked=False).count(), 1)
+        self.assertEqual(Client().get(self.link_of(made)).status_code, 404)
+
+    def test_student_id_must_match_then_account_waits_for_activation(self):
+        path = self.link_of(self.invite())
+        page = Client().get(path)
+        self.assertContains(page, "Student registration number")
+        self.assertContains(page, "ngozi@example.edu.ng")
+        wrong = self.join(path, "LAW/2026/045")
+        self.assertContains(wrong, "does not match the registration number")
+        self.assertFalse(Person.objects.filter(username="ngozi").exists())
+        student = Client()
+        done = student.post(
+            path,
+            {"first_name": "Ngozi", "last_name": "Eze", "username": "ngozi",
+             "registration": " law/2026/044 ", "email": "someone-else@example.com",
+             "password1": self.PW, "password2": self.PW},
+        )
+        self.assertRedirects(done, "/", fetch_redirect_response=False)
+        ngozi = Person.objects.get(username="ngozi")
+        self.assertEqual(ngozi.student_id, "LAW/2026/044")
+        self.assertEqual(ngozi.email, "ngozi@example.edu.ng")
+        self.assertFalse(ngozi.activated)
+        for path2 in ("/", "/courses/", "/books/", "/c/%d/" % self.c.pk):
+            self.assertContains(student.get(path2), "Waiting for activation", status_code=403)
+        self.assertEqual(student.get("/manual/students/").status_code, 200)
+        # The lecturer sees the student waiting and activates.
+        register = self.as_(self.t).get(self.reg).content.decode()
+        self.assertIn("1 waiting for activation", register)
+        self.assertIn("LAW/2026/044", register)
+        self.as_(self.t).post(self.reg, {"do": "activate", "student": ngozi.pk})
+        ngozi.refresh_from_db()
+        self.assertTrue(ngozi.activated)
+        self.assertEqual(ngozi.activated_by, self.t)
+        self.assertEqual(student.get("/courses/").status_code, 200)
+        self.assertIn("activated by Lect Test", self.as_(self.t).get(self.reg).content.decode())
+        # The Head of Department can deactivate and activate too.
+        self.as_(self.hod).post(self.reg, {"do": "deactivate", "student": ngozi.pk})
+        self.assertEqual(student.get("/courses/").status_code, 403)
+        self.as_(self.hod).post(self.reg, {"do": "activate", "student": ngozi.pk})
+        ngozi.refresh_from_db()
+        self.assertEqual(ngozi.activated_by, self.hod)
+        self.assertEqual(student.get("/courses/").status_code, 200)
+
+    def test_register_is_for_the_lecturer_and_the_head_of_department_only(self):
+        for person in (self.t, self.hod):
+            page = self.as_(person).get(self.reg)
+            self.assertEqual(page.status_code, 200)
+            self.assertContains(page, "LAW/001")
+            self.assertEqual(page.content.decode().count("<h1"), 1)
+        self.assertNotContains(self.as_(self.hod).get(self.reg), "Create invitation")
+        for person in (self.t2, self.hod2, self.old):
+            self.assertEqual(self.as_(person).get(self.reg).status_code, 404)
+            self.assertEqual(
+                self.as_(person).post(self.reg, {"do": "deactivate", "student": self.old.pk}).status_code, 404
+            )
+        self.assertEqual(Client().get(self.reg).status_code, 302)
+        sheet = self.as_(self.hod).get(self.reg + "?format=csv")
+        self.assertIn("Oldstudent Test,LAW/001,oldstudent@example.com,oldstudent,Active", sheet.content.decode())
+        self.assertContains(self.as_(self.hod).get("/department/"), self.reg)
+        self.assertContains(self.as_(self.hod).get("/department/"), "Waiting for activation")
+
+    def test_sign_in_with_student_id_and_unique_per_institution(self):
+        from django.db import IntegrityError, transaction
+
+        c = Client()
+        self.assertRedirects(
+            c.post("/login/", {"username": " law/001 ", "password": self.PW}), "/", fetch_redirect_response=False
+        )
+        self.assertEqual(Client().post("/login/", {"username": "LAW/001", "password": "wrong password"}).status_code, 200)
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            Person.objects.create_user(
+                username="twin", password=self.PW, role="student", institution=self.uni, student_id="LAW/001"
+            )
+        # The same number at another institution is allowed; the password decides.
+        Person.objects.create_user(
+            username="far", email="far@example.com", password="another private sentence 9",
+            role="student", institution=self.other, student_id="LAW/001",
+        )
+        cache.clear()
+        far = Client()
+        far.post("/login/", {"username": "law/001", "password": "another private sentence 9"})
+        self.assertEqual(far.get("/api/state/").json()["me"]["school"], "Other ID School")
+        # People without a number are not matched by an empty one.
+        self.assertEqual(Client().post("/login/", {"username": "", "password": self.PW}).status_code, 200)
+
+    def test_registration_number_shows_on_registers(self):
+        t = self.as_(self.t)
+        base = "/c/%d/" % self.c.pk
+        work = Assignment.objects.create(
+            course=self.c, title="Brief", instructions="Write.", due=timezone.now() + timedelta(days=2), points=10
+        )
+        Submission.objects.create(assignment=work, student=self.old, text="My answer to the brief is short.")
+        live = LiveClass.objects.create(course=self.c, title="Class", starts=timezone.now(), minutes=60)
+        for path in ("grades/", "assignments/%d/" % work.pk, "assignments/%d/similarity/" % work.pk, "live/%d/" % live.pk):
+            self.assertContains(t.get(base + path), "LAW/001")
+        self.assertIn("Oldstudent Test,LAW/001,oldstudent", t.get(base + "grades/?format=csv").content.decode())
+        self.assertIn("LAW/001", t.get(base + "live/%d/?format=csv" % live.pk).content.decode())
+
+
+class HiddenFromThePublicTests(TestCase):
+    """The general public sees a sign-in form and nothing about the platform."""
+
+    def test_a_stranger_sees_only_sign_in(self):
+        stranger = Client()
+        for path in ("/", "/login/"):
+            page = stranger.get(path)
+            self.assertEqual(page.status_code, 200)
+            html = page.content.decode()
+            self.assertIn("Sign in", html)
+            self.assertIn("by invitation only", html)
+            for words in ("tertiary", "blind", "lecturer", "Free books", "manual",
+                          "enquiry@", "/guide/", "/help/", "/install/", "/privacy/"):
+                self.assertNotIn(words, html, words)
+            self.assertIn("noindex", html)
+            self.assertIn("noindex", page["X-Robots-Tag"])
+        for path in ("/guide/", "/help/", "/manual/students/", "/manual/lecturers/",
+                     "/install/", "/privacy/", "/courses/", "/books/", "/department/",
+                     "/text/", "/display/", "/c/1/", "/c/1/register/"):
+            page = stranger.get(path)
+            self.assertEqual(page.status_code, 302, path)
+            self.assertTrue(page["Location"].startswith("/login/"), path)
+        robots = stranger.get("/robots.txt")
+        self.assertEqual(robots.content.decode(), "User-agent: *\nDisallow: /\n")
+        self.assertEqual(stranger.get("/invite/not-a-real-link/").status_code, 404)
+        # A guessed invitation does not open anything.
+        self.assertEqual(stranger.get("/guide/").status_code, 302)
+
+    def test_an_invitation_link_opens_the_guide_and_manuals(self):
+        school = Institution.objects.create(name="Hidden School")
+        invite, token = Invitation.issue(role="lecturer", institution=school, name="New", email="n@example.com")
+        guest = Client()
+        self.assertEqual(guest.get("/guide/").status_code, 302)
+        self.assertEqual(guest.get("/invite/%s/" % token).status_code, 200)
+        for path in ("/guide/", "/help/", "/manual/lecturers/", "/install/", "/privacy/", "/"):
+            self.assertEqual(guest.get(path).status_code, 200, path)
+        self.assertContains(guest.get("/"), "tertiary institutions in Nigeria")
+        # Still nothing with records.
+        self.assertEqual(guest.get("/courses/").status_code, 302)
+        self.assertEqual(guest.get("/books/").status_code, 302)
+        # A cancelled invitation opens nothing in a new browser.
+        Invitation.objects.filter(pk=invite.pk).update(revoked=True)
+        late = Client()
+        self.assertEqual(late.get("/invite/%s/" % token).status_code, 404)
+        self.assertEqual(late.get("/guide/").status_code, 302)
+
+    def test_signed_in_people_keep_help_and_signing_out_hides_it_again(self):
+        school = Institution.objects.create(name="Hidden School 2")
+        person = Person.objects.create_user(
+            username="inside", password="a private sentence 4 me", role="student", institution=school
+        )
+        c = Client()
+        c.force_login(person)
+        for path in ("/guide/", "/help/", "/manual/students/", "/privacy/"):
+            self.assertEqual(c.get(path).status_code, 200, path)
+        c.post("/logout/")
+        self.assertEqual(c.get("/guide/").status_code, 302)

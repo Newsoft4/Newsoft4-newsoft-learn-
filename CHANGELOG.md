@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.5.0 · 20 December 2026: Student ID, activation, class register, hidden from the public
+
+- **Student registration number.** Lecturers invite each student with name, email address and registration number. The student must type the same number to create the account. It is unique within an institution, can be used to sign in, and appears on attendance, grades, marking and the similarity report and in their downloads.
+- **Activation.** A student invited into a course waits until the lecturer or the Head of Department activates the account. Either can deactivate and reactivate.
+- **Class register** for each course, for its lecturer and the Head of Department: name, registration number, email, status, who activated and when, invitations not yet used, and a CSV download.
+- **Hidden from the general public.** People who are not signed in and have not opened a valid invitation link see only a sign-in form. The description page, guide, manuals, install steps and privacy notice open for signed-in people and invitation holders only. Search engines are asked not to list the site.
+
 ## 2.4.0 · 20 December 2026: similarity check, offline copies, yearly subscription
 
 - **Similarity (plagiarism) check.** Students can check an answer before handing in: 3 checks for each assignment, up to 2,500 words a check. The lecturer switches this on or off for each assignment. After work is handed in, the lecturer opens a similarity report for the whole class. Both compare with other answers to the same assignment and with the course readings, inside Learn App only; they do not search the internet. Students see only their own matching words, never another student's name or work.

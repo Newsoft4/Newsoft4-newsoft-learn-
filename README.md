@@ -14,15 +14,15 @@ This is the live platform for the pilot. It contains no demonstration data.
 
 ## What it does
 
-- **Public website** at `/`: what Learn App is, who it is for, how to join, help and manuals. No sign-in needed.
-- **Invitation only.** Administrators invite Heads of Department and other administrators. Heads of Department invite lecturers, one at a time or by uploading the full list. Lecturers invite students.
+- **Hidden from the general public.** A stranger sees only a sign-in form. The description page at `/`, the guide and the manuals open for signed-in people and for anyone who has opened a valid invitation link.
+- **Invitation only.** Administrators invite Heads of Department and other administrators. Heads of Department invite lecturers, one at a time or by uploading the full list. Lecturers invite students with an email address and student registration number; the lecturer or Head of Department then activates each account, and every course has a class register.
 - **Readings** with read-aloud, bookmarks, a text-only version and private questions to the lecturer.
 - **Course pages**: announcements, recordings with transcripts, live classes, attendance with a private reason for absence, discussions, assignments, marking and grades.
 - **Similarity check** for students before handing in (3 checks, 2,500 words) and a similarity report for lecturers afterwards, comparing work inside Learn App.
 - **Offline copies** of recordings and readings inside the app, removed automatically after 365 days.
 - **Yearly subscription** for each institution with automatic renewal, and a notice to the administrator 90 days before a year ends.
 - **Free books**: ten free collections for every institution, plus free books added by each institution.
-- **Help**: guide for blind and low-vision users (`/guide/`), student manual (`/manual/students/`), lecturer manual (`/manual/lecturers/`), all open to everyone and printable.
+- **Help**: guide for blind and low-vision users (`/guide/`), student manual (`/manual/students/`), lecturer manual (`/manual/lecturers/`), open to signed-in people and invitation holders, and printable.
 
 ## Publish from GitHub
 
@@ -39,7 +39,7 @@ All pages are ordinary, readable HTML files. Nothing is compiled, minified or lo
 
 | Path | Contents |
 |---|---|
-| `templates/campus/welcome.html` | The public website page |
+| `templates/campus/welcome.html` | The description page shown to invited and signed-in people |
 | `templates/campus/guide.html` | Guide for blind and low-vision users |
 | `templates/campus/manual_students.html`, `manual_lecturers.html` | The two user manuals |
 | `templates/campus/help.html`, `install.html`, `templates/privacy.html` | Help index, install steps, privacy notice |

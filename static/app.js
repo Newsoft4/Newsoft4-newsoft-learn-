@@ -1036,7 +1036,7 @@ async function run(action, el) {
             ? people
                 .map(
                   (p) =>
-                    `<div class="between"><span>${esc(p.name)} (${esc(p.user)})</span>${button("remove", "Remove", "", "", `data-id="${id}" data-person="${p.id}" aria-label="Remove ${esc(p.name)}"`)}</div>`,
+                    `<div class="between"><span>${esc(p.name)} (${esc(p.student_id || p.user)})${p.active ? "" : " · <strong>Waiting for activation</strong>"}</span>${button("remove", "Remove", "", "", `data-id="${id}" data-person="${p.id}" aria-label="Remove ${esc(p.name)}"`)}</div>`,
                 )
                 .join("")
             : "<p>No students have joined this course yet.</p>"
@@ -1046,15 +1046,17 @@ async function run(action, el) {
             ? `<h3>Invited, not yet joined</h3>${invited
                 .map(
                   (i) =>
-                    `<div class="between"><span>${esc(i.name)} <span class="minor">(until ${time(i.expires)})</span></span>${button("uninvite", "Cancel", "", "", `data-id="${id}" data-invite="${i.id}" aria-label="Cancel invitation for ${esc(i.name)}"`)}</div>`,
+                    `<div class="between"><span>${esc(i.name)}${i.student_id ? " · " + esc(i.student_id) : ""} <span class="minor">(until ${time(i.expires)})</span></span>${button("uninvite", "Cancel", "", "", `data-id="${id}" data-invite="${i.id}" aria-label="Cancel invitation for ${esc(i.name)}"`)}</div>`,
                 )
                 .join("")}`
             : ""
         }
         <h3>Invite a student</h3>
-        <p>Learn App is by invitation only. Each invitation is a private link that works once and expires after 14 days. The student creates their own account and joins this course.</p>
+        <p><a href="/c/${id}/register/">Open the class register to activate students and download the list</a></p>
+        <p>Learn App is by invitation only. Each invitation is a private link that works once and expires after 14 days. The student types the same registration number to create the account, and you or the Head of Department then activate it in the class register.</p>
         <form id="invite" data-course="${id}"><label for="inviteName">Student's name</label><input id="inviteName" name="name" maxlength="120" autocomplete="off" required>
-        <label for="inviteEmail">Email address (optional)</label><input id="inviteEmail" name="email" type="email" maxlength="254" autocomplete="off">
+        <label for="inviteEmail">Student's email address</label><input id="inviteEmail" name="email" type="email" maxlength="254" autocomplete="off" required>
+        <label for="inviteId">Student registration number</label><input id="inviteId" name="student_id" maxlength="40" autocomplete="off" required>
         <button class="primary wide">${icon("Users")} Create invitation</button></form>
         <div id="inviteResult" tabindex="-1"></div>`,
       );

@@ -1842,3 +1842,8 @@ nav[aria-label="In this guide"] ul {
 [data-offline] {
   margin-top: 0.4rem;
 }
+
+/* Release 2.5: buttons in tables keep their label on one line */
+.campus table button {
+  white-space: nowrap;
+}

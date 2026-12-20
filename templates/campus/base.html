@@ -6,8 +6,10 @@
 <body class="campus"><a class="skip" href="#main">Skip to main content</a>
 <header><div class="wrap"><a class="brand" href="/"><img src="/static/mark.svg" alt="" width="44" height="42"><span>Learn <strong>App</strong></span></a>
 {% if user.is_authenticated %}<nav class="links" aria-label="Main">
-{% if user.role == "hod" %}<a href="/department/" aria-current="page">Department</a>
-{% else %}<a href="/">Home</a><a href="/courses/" {% if tab != "display" and tab != "install" %}aria-current="page"{% endif %}>Courses</a><a href="/#library">Library</a><a href="/#messages">Messages</a>{% endif %}
+{% if user.is_superuser %}<a href="/admin/">Administration</a>
+{% elif user.role == "hod" %}<a href="/department/" {% if tab != "display" and tab != "install" and tab != "books" and tab != "guide" %}aria-current="page"{% endif %}>Department</a>
+{% else %}<a href="/">Home</a><a href="/courses/" {% if tab != "display" and tab != "install" and tab != "books" and tab != "guide" %}aria-current="page"{% endif %}>Courses</a><a href="/#library">Library</a><a href="/#messages">Messages</a>{% endif %}
+<a href="/books/" {% if tab == "books" %}aria-current="page"{% endif %}>Free books</a>
 </nav>
 <div class="tools"><a class="btn access" href="/display/" {% if tab == "display" %}aria-current="page"{% endif %}>Accessibility</a>
 <form method="post" action="/logout/">{% csrf_token %}<button>Sign out</button></form></div>{% endif %}</div></header>
@@ -27,4 +29,4 @@
 {% block body %}{% endblock %}
 </main>
 <footer><div class="wrap footgrid"><span>Learn App{% if user.is_authenticated and user.institution %} · {{ user.institution }}{% endif %}</span>
-<span><a href="mailto:{{ CONTACT.email }}">{{ CONTACT.email }}</a> · <a href="/install/">Install the app</a> · <a href="/text/">Text-only library</a> · <a href="/privacy/">Privacy notice</a></span></div></footer></body></html>
+<span><a href="mailto:{{ CONTACT.email }}">{{ CONTACT.email }}</a> · <a href="/guide/">Guide for blind users</a> · <a href="/install/">Install the app</a> · <a href="/text/">Text-only library</a> · <a href="/privacy/">Privacy notice</a></span></div></footer></body></html>

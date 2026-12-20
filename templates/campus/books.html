@@ -1,0 +1,24 @@
+{% extends 'campus/base.html' %}
+{% block title %}Free books{% endblock %}
+{% block body %}
+<h1>Free books</h1>
+<p>Books, audiobooks, journals and course materials that students and lecturers can read or download at no cost. They are free because their authors or publishers allow it. See also the <a href="/guide/#books">guide for blind and low-vision readers</a>.</p>
+{% if may_add %}<p><a class="btn primary" href="/books/new/">Add a free book</a></p>{% endif %}
+<form method="get" class="card formcard search" role="search" aria-label="Search free books">
+<div><label for="q">Search by title, author or subject</label><input id="q" name="q" value="{{ q }}" maxlength="80"></div>
+<div><label for="kind">Type</label><select id="kind" name="kind"><option value="">All types</option>{% for value, label in kinds %}<option value="{{ value }}" {% if value == kind %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+<p class="actions"><button class="primary">Search</button>{% if searched %} <a class="btn" href="/books/">Show everything</a>{% endif %}</p>
+</form>
+<p role="status" {% if searched %}tabindex="-1" data-focus{% endif %}>{% if count %}{{ count }} result{{ count|pluralize }}{% if searched %} for your search{% endif %}.{% else %}Nothing matches your search. Try a shorter word, or show everything.{% endif %}</p>
+{% if local %}<section aria-labelledby="h-local"><h2 id="h-local">Added at your institution</h2>
+<ul class="tiles books">{% for r in local %}{% include 'campus/_book.html' %}{% endfor %}</ul></section>{% endif %}
+{% if shared %}<section aria-labelledby="h-shared"><h2 id="h-shared">Free for every institution</h2>
+<ul class="tiles books">{% for r in shared %}{% include 'campus/_book.html' %}{% endfor %}</ul></section>{% endif %}
+<section aria-labelledby="h-tips"><h2 id="h-tips">Choosing a format</h2>
+<ul>
+<li><strong>Web page, EPUB or plain text</strong> usually reads best with a screen reader or a braille display, and the text can be made larger.</li>
+<li><strong>Audio (MP3)</strong> needs no screen reader, but uses more data.</li>
+<li><strong>PDF</strong> varies. A PDF made from typed text can be read. A scanned PDF is a picture of a page and cannot be read aloud. If a book will not read, ask your lecturer for another format.</li>
+</ul>
+<p class="meta">Collections on other sites open in a new tab and are run by their own publishers. Learn App does not control them, and a few items on some sites may ask for payment.</p></section>
+{% endblock %}

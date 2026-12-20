@@ -83,7 +83,7 @@ A live class opens a private room on a Jitsi-compatible meeting server. The defa
 | `SUPPORT_EMAIL` | Enquiry address shown on every page. |
 | `DATABASE_URL` | `sqlite:///data/learn.sqlite3` or a `postgresql://` address. |
 | `LIVE_SERVER`, `LIVE_EMBED` | Meeting server for live classes. |
-| `VIDEO_MAX_MB`, `WORK_MAX_MB` | Upload limits for recordings (300) and student work (20). |
+| `VIDEO_MAX_MB`, `WORK_MAX_MB`, `BOOK_MAX_MB` | Upload limits for recordings (300), student work (20) and free books (60). |
 | `EMAIL_*` | Optional mail server for invitations. |
 | `DEMO_MODE` | Keep at 0. 1 replaces sign-in with a public fictional demonstration. |
 

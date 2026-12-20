@@ -11,13 +11,36 @@ from .models import (
     Institution,
     Invitation,
     Person,
+    Resource,
     audit,
 )
 
 admin.site.site_header = "Learn App administration"
 admin.site.site_title = "Learn App"
 admin.site.index_title = "Institutions, departments, people and invitations"
-admin.site.register(Institution)
+
+
+@admin.register(Institution)
+class Institutions(admin.ModelAdmin):
+    list_display = ["name", "kind"]
+    list_filter = ["kind"]
+    search_fields = ["name"]
+
+
+@admin.register(Resource)
+class FreeBooks(admin.ModelAdmin):
+    """Free books and collections. Leave Institution empty to show an entry
+    to every institution."""
+
+    list_display = ["title", "kind", "subject", "institution", "withdrawn"]
+    list_filter = ["kind", "withdrawn", "institution"]
+    search_fields = ["title", "author", "subject"]
+
+    def save_model(self, request, obj, form, change):
+        if not change:
+            obj.added_by = request.user
+        super().save_model(request, obj, form, change)
+        audit(request.user, "book_changed" if change else "book_added", obj.title)
 
 
 @admin.register(Person)

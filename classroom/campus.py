@@ -39,6 +39,7 @@ from .models import (
     LiveClass,
     Person,
     Post,
+    Resource,
     Submission,
     Topic,
     Video,
@@ -123,6 +124,9 @@ KINDS = {
     "ogg": "audio/ogg",
     "wav": "audio/wav",
     "vtt": "text/vtt",
+    "pdf": "application/pdf",
+    "epub": "application/epub+zip",
+    "txt": "text/plain; charset=utf-8",
 }
 RECORDINGS = ("mp4", "m4v", "webm", "mp3", "m4a", "ogg", "wav")
 WORK = (
@@ -1250,3 +1254,228 @@ def display(request):
 
 def install(request):
     return render(request, "campus/install.html", {"tab": "install"})
+
+
+# ------------------------------------------------ guide and free books
+
+BOOKS = "pdf epub docx odt rtf txt htm html brf mp3 m4a zip".split()
+
+
+def guide(request):
+    """How a blind or low-vision person uses Learn App. Open to everyone."""
+    return render(request, "campus/guide.html", {"tab": "guide"})
+
+
+def reader(view):
+    """Every signed-in person: students, lecturers, Heads of Department
+    and administrators."""
+
+    @wraps(view)
+    @login_required
+    def inner(request, *args, **kwargs):
+        u = request.user
+        if not u.institution_id and not u.is_superuser:
+            raise Http404
+        return view(request, *args, **kwargs)
+
+    return inner
+
+
+def may_add_books(u):
+    return u.is_superuser or u.role in ("lecturer", "hod")
+
+
+def shelf(u):
+    found = Resource.objects.filter(withdrawn=False)
+    if not u.is_superuser:
+        found = found.filter(
+            Q(institution=None) | Q(institution_id=u.institution_id)
+        )
+    return found
+
+
+class BookForm(Plain):
+    title = forms.CharField(max_length=180)
+    author = forms.CharField(label="Author or publisher", max_length=180, required=False)
+    kind = forms.ChoiceField(choices=Resource.KINDS)
+    subject = forms.CharField(max_length=120, required=False)
+    about = forms.CharField(
+        label="What it offers",
+        max_length=2000,
+        widget=forms.Textarea(attrs={"rows": 4}),
+        help_text="Two or three plain sentences. Students hear this before they open it.",
+    )
+    file = forms.FileField(
+        label="Book file",
+        required=False,
+        help_text=(
+            "EPUB, Word, plain text, web page, braille (BRF), MP3 audio or PDF. "
+            "Avoid scanned pages: a screen reader cannot read a picture of text."
+        ),
+    )
+    link = forms.URLField(
+        label="Or a link to the free book",
+        max_length=500,
+        required=False,
+        assume_scheme="https",
+    )
+    formats = forms.CharField(
+        max_length=200,
+        required=False,
+        help_text="For a link: the formats offered, for example web pages, PDF, EPUB.",
+    )
+    licence = forms.CharField(
+        label="Why it is free to share",
+        max_length=200,
+        help_text=(
+            "For example: public domain, Creative Commons Attribution, "
+            "or my own work."
+        ),
+    )
+    confirm = forms.BooleanField(
+        label=(
+            "I confirm that this book may be shared freely: it is in the public "
+            "domain, it has an open licence, or it is my own work."
+        ),
+        error_messages={
+            "required": "Confirm that the book may be shared freely. Books under "
+            "ordinary copyright must not be added."
+        },
+    )
+
+    def clean(self):
+        data = super().clean()
+        upload, link = data.get("file"), data.get("link")
+        if bool(upload) == bool(link):
+            raise ValidationError("Give either a book file or a link, not both.")
+        if link and not link.startswith("https://"):
+            self.add_error("link", "Use a link that starts with https://")
+        if upload:
+            if ending(upload) not in BOOKS:
+                self.add_error(
+                    "file",
+                    "Use an EPUB, Word, text, web page, BRF, MP3, ZIP or PDF file.",
+                )
+            elif upload.size > settings.BOOK_MAX_MB * 1000000:
+                self.add_error(
+                    "file",
+                    "The file is larger than %d MB. Give a link instead."
+                    % settings.BOOK_MAX_MB,
+                )
+        return data
+
+
+@reader
+def books(request):
+    u = request.user
+    q = (request.GET.get("q") or "").strip()[:80]
+    kind = request.GET.get("kind") or ""
+    found = shelf(u).select_related("institution")
+    if q:
+        found = found.filter(
+            Q(title__icontains=q)
+            | Q(author__icontains=q)
+            | Q(subject__icontains=q)
+            | Q(about__icontains=q)
+        )
+    if kind in dict(Resource.KINDS):
+        found = found.filter(kind=kind)
+    else:
+        kind = ""
+    found = list(found)
+    for r in found:
+        r.mine = u.is_superuser or r.added_by_id == u.id
+        r.ending = Path(r.file.name).suffix[1:].upper() if r.file else ""
+        try:
+            r.megabytes = max(round(r.file.size / 1000000, 1), 0.1) if r.file else 0
+        except OSError:
+            r.megabytes = 0
+    return render(
+        request,
+        "campus/books.html",
+        {
+            "tab": "books",
+            "shared": [r for r in found if not r.institution_id],
+            "local": [r for r in found if r.institution_id],
+            "count": len(found),
+            "q": q,
+            "kind": kind,
+            "kinds": Resource.KINDS,
+            "searched": bool(q or kind),
+            "may_add": may_add_books(u),
+        },
+    )
+
+
+@reader
+@require_http_methods(["GET", "POST"])
+def book_new(request):
+    u = request.user
+    if not may_add_books(u):
+        raise Http404
+    form = BookForm(request.POST or None, request.FILES or None)
+    if request.method == "POST" and form.is_valid() and not slow(request, "upload"):
+        d = form.cleaned_data
+        upload = d["file"]
+        r = Resource.objects.create(
+            title=d["title"],
+            author=d["author"],
+            kind=d["kind"],
+            subject=d["subject"],
+            about=d["about"],
+            formats=d["formats"] or (ending(upload).upper() if upload else ""),
+            licence=d["licence"],
+            link=d["link"] or "",
+            file=upload or "",
+            institution=None if u.is_superuser else u.institution,
+            added_by=u,
+        )
+        audit(u, "book_added", r.title)
+        messages.success(request, "“%s” was added to Free books." % r.title)
+        return redirect("/books/")
+    return render(
+        request,
+        "campus/form.html",
+        {
+            "tab": "books",
+            "form": form,
+            "heading": "Add a free book",
+            "action": "Add to Free books",
+            "back": "/books/",
+            "files": True,
+            "note": (
+                "Add only books that may be shared freely. %s Uploads may be up "
+                "to %d MB."
+                % (
+                    "Every institution on Learn App will see it."
+                    if u.is_superuser
+                    else "People at %s will see it." % u.institution,
+                    settings.BOOK_MAX_MB,
+                )
+            ),
+        },
+    )
+
+
+@reader
+def book_file(request, item):
+    r = get_object_or_404(shelf(request.user), pk=item)
+    if not r.file:
+        raise Http404
+    return stream(request, r.file, download=r.title + Path(r.file.name).suffix)
+
+
+@reader
+@require_POST
+def book_remove(request, item):
+    u = request.user
+    r = get_object_or_404(shelf(u), pk=item)
+    if not (u.is_superuser or r.added_by_id == u.id):
+        raise Http404
+    title = r.title
+    if r.file:
+        r.file.delete(save=False)
+    r.delete()
+    audit(u, "book_removed", title)
+    messages.success(request, "“%s” was removed from Free books." % title)
+    return redirect("/books/")

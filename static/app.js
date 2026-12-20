@@ -164,7 +164,7 @@ function head(active) {
   // are ordinary pages outside this script.
   const courseTools = demo
     ? ""
-    : `<a href="/courses/">${icon("GraduationCap")}Courses</a>`;
+    : `<a href="/courses/">${icon("GraduationCap")}Courses</a><a href="/books/">${icon("BookOpen")}Free books</a>`;
   $("#head").innerHTML =
     `<div class="wrap"><a class="brand" href="#home"><img src="/static/mark.svg" alt="" width="44" height="42"><span>Learn <strong>App</strong></span></a>
   <nav class="links" aria-label="Main">${tabs.map(([r, n, i]) => `<a href="#${r}" ${active === r ? 'aria-current="page"' : ""}>${icon(i)}${n}${r === "messages" && unread ? `<span class="count">${unread}<span class="sr"> unread conversations</span></span>` : ""}</a>`).join("")}${courseTools}</nav>
@@ -180,7 +180,7 @@ function head(active) {
       : (data.me.demo
           ? `<form method="post" action="/demo/"><input type="hidden" name="csrfmiddlewaretoken" value="${esc(csrf)}"><button class="link" name="role" value="${other}">${icon("GraduationCap")}Change to ${other} view</button></form>`
           : "") +
-        '<a href="/install/">Install the app</a><a href="/text/">Text-only library</a><a href="/privacy/">Privacy notice</a>'
+        '<a href="/guide/">Guide for blind users</a><a href="/install/">Install the app</a><a href="/text/">Text-only library</a><a href="/privacy/">Privacy notice</a>'
   }
   ${button("help", "Reading help", "CircleHelp", "link")}</div></div>`;
 }

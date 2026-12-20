@@ -214,6 +214,7 @@ ADMIN_EMAIL = os.getenv("ADMIN_EMAIL", "info.ntt@proton.me")
 MEDIA_ROOT = BASE_DIR / "data" / "media"
 VIDEO_MAX_MB = int(os.getenv("VIDEO_MAX_MB", "300"))
 WORK_MAX_MB = int(os.getenv("WORK_MAX_MB", "20"))
+BOOK_MAX_MB = int(os.getenv("BOOK_MAX_MB", "60"))
 # Live classes open in a Jitsi-compatible meeting server. kMeet is free, needs
 # no account and is hosted in Switzerland. Use your own Jitsi server by name.
 LIVE_SERVER = os.getenv("LIVE_SERVER", "kmeet.infomaniak.com")

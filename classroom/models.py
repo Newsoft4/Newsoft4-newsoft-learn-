@@ -17,6 +17,19 @@ def invitation():
 
 class Institution(models.Model):
     name = models.CharField(max_length=180, unique=True)
+    kind = models.CharField(
+        "type of institution",
+        max_length=14,
+        default="university",
+        choices=[
+            ("university", "University"),
+            ("polytechnic", "Polytechnic"),
+            ("monotechnic", "Monotechnic or specialised institution"),
+            ("education", "College of Education"),
+            ("health", "College of Health, Nursing or Midwifery"),
+            ("other", "Other tertiary institution"),
+        ],
+    )
 
     def __str__(self):
         return self.name
@@ -289,8 +302,68 @@ def work_file(instance, filename):
     return _stored("work", filename)
 
 
+def book_file(instance, filename):
+    return _stored("books", filename)
+
+
 def room():
     return "learn-" + secrets.token_hex(10)
+
+
+class Resource(models.Model):
+    """A free book or a free collection in the Free books library."""
+
+    KINDS = [
+        ("book", "Book"),
+        ("collection", "Collection of free books"),
+        ("audio", "Audiobooks"),
+        ("journals", "Journals and research"),
+        ("courses", "Course materials"),
+    ]
+    title = models.CharField(max_length=180)
+    author = models.CharField("author or publisher", max_length=180, blank=True)
+    kind = models.CharField(max_length=12, choices=KINDS, default="book")
+    subject = models.CharField(max_length=120, blank=True)
+    about = models.TextField("what it offers", max_length=2000)
+    formats = models.CharField(
+        max_length=200,
+        blank=True,
+        help_text="For example: web pages, PDF, EPUB, plain text, MP3 audio.",
+    )
+    licence = models.CharField(
+        "why it is free to share",
+        max_length=200,
+        help_text="For example: public domain, Creative Commons Attribution, "
+        "or free for educational use.",
+    )
+    link = models.URLField(max_length=500, blank=True)
+    file = models.FileField(upload_to=book_file, blank=True)
+    institution = models.ForeignKey(
+        Institution,
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        help_text="Leave empty to show it to every institution.",
+    )
+    added_by = models.ForeignKey(
+        "Person", on_delete=models.SET_NULL, null=True, blank=True, editable=False
+    )
+    withdrawn = models.BooleanField("hidden", default=False)
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["title"]
+        verbose_name = "free book or collection"
+        verbose_name_plural = "free books and collections"
+
+    def __str__(self):
+        return self.title
+
+    def clean(self):
+        if bool(self.link) == bool(self.file):
+            raise ValidationError("Give either a link or a file, not both.")
+        if self.link and not self.link.startswith("https://"):
+            raise ValidationError({"link": "Use a link that starts with https://"})
 
 
 class Announcement(models.Model):

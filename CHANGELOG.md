@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.1.0 · 20 December 2026: guide for blind users and Free books
+
+- **Guide for blind and low-vision users** at `/guide/`, open without signing in and linked from the sign-in page, every page footer, invitations and the Accessibility page. It covers turning on a screen reader, how pages are arranged, keys and gestures for NVDA, JAWS, TalkBack and VoiceOver, creating an account, reading and listening, live classes, the private reason for absence, assignments, grades and Free books, with a section for lecturers on publishing material a screen reader can read.
+- **Free books** at `/books/` for every signed-in student, lecturer and Head of Department. It starts with ten free collections shown to every institution: OpenStax, Open Textbook Library, Directory of Open Access Books, OAPEN Library, Project Gutenberg, LibriVox, African Journals Online, NOUN e-Courseware, Wikibooks and MIT OpenCourseWare. Search by title, author or subject and filter by type.
+- Lecturers and Heads of Department can add a free book for their own institution, as a file (EPUB, Word, text, web page, braille, MP3, ZIP or PDF, up to `BOOK_MAX_MB`, default 60) or a link, after confirming that it may be shared freely. Administrators add books for every institution, on the page or in administration. Files are private to signed-in members.
+- **All tertiary institutions in Nigeria.** Each institution now has a type: university, polytechnic, monotechnic, college of education, college of health, or other. Wording throughout no longer assumes a university.
+
 ## 2.0.1 · 20 December 2026: address
 
 - Learn App is served only at `https://www.learn.newsoftplc.net` on the Bluehost server. `learn.newsoftplc.net` redirects to it. The address `learn.new-soft-group.net` from 2.0.0 is no longer used and is refused. The enquiry address stays enquiry@new-soft-group.net.

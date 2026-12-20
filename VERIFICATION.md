@@ -68,3 +68,15 @@ Not verified:
 - Email delivery of invitations.
 - Video (as opposed to audio) playback on iPhone, large uploads over a slow connection, and disk use under real load.
 - Testing with blind and low-vision students using their own screen readers. Automated checks do not replace this.
+
+## Release 2.1 checks (20 December 2026)
+
+Verified:
+- 55 Django tests pass on SQLite and on PostgreSQL 16. The 5 new tests cover: the guide is open to visitors and linked from sign-in; the ten starting collections appear for students, lecturers, Heads of Department and administrators at every institution; search and type filter; a lecturer's book is visible and downloadable only at the lecturer's own institution, needs the free-to-share confirmation and a permitted file type, and can be removed only by the person who added it or an administrator; an administrator's book reaches every institution; institution types.
+- The release 2.0 walkthrough of 44 page states was repeated after the menu changes and passed again.
+- A Chrome walkthrough covered 19 page states: the guide as a visitor on a 375 pixel phone and on a desktop, Free books as lecturer, student (phone) and Head of Department, the add-book form with and without errors, search with one result and with none, and the guide and Free books in dark, high-contrast and extra-large text settings. axe-core with WCAG 2.0, 2.1 and 2.2 A and AA plus best-practice rules reported no violations, no horizontal overflow, one main heading per page and no skipped heading levels. The skip link is the first keyboard stop and moves focus to the main content. Focus moved to the result or the error after each form. A book file downloaded under its title.
+
+Not verified:
+- The guide has not been read through by blind users with TalkBack, VoiceOver, NVDA or JAWS. The key and gesture lists follow those products' standard commands, which can differ between versions.
+- The ten collections are run by other organisations. Their addresses were correct when added; how well each site and each book works with a screen reader was not tested, and many of their PDFs may be hard to read.
+- Whether each book a lecturer adds is really free to share. The form asks for confirmation; an administrator can remove any entry.

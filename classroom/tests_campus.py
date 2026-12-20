@@ -708,3 +708,129 @@ class CampusTests(TestCase):
             Client().get("/privacy/", HTTP_HOST="learn.new-soft-group.net").status_code,
             400,
         )
+
+
+@override_settings(MEDIA_ROOT=MEDIA)
+class GuideAndBooksTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.poly = Institution.objects.create(name="Poly A", kind="polytechnic")
+        cls.other = Institution.objects.create(name="College B", kind="education")
+
+        def person(name, role, school):
+            return Person.objects.create_user(
+                username=name,
+                email=name + "@example.com",
+                password="a private sentence 4 me",
+                role=role,
+                institution=school,
+            )
+
+        cls.t = person("ada", "lecturer", cls.poly)
+        cls.student = person("bola", "student", cls.poly)
+        cls.hod = person("chidi", "hod", cls.poly)
+        cls.far = person("dayo", "student", cls.other)
+        cls.owner = Person.objects.create_superuser("root", "r@example.com", "x" * 20)
+
+    def setUp(self):
+        cache.clear()
+
+    def as_(self, person):
+        client = Client()
+        client.force_login(person)
+        return client
+
+    def book(self, **changes):
+        data = {
+            "title": "Notes on Soil",
+            "kind": "book",
+            "about": "Lecture notes on soil science.",
+            "licence": "My own work",
+            "confirm": "on",
+            "file": SimpleUploadedFile("soil.epub", b"EPUB" * 50),
+        }
+        data.update(changes)
+        return {k: v for k, v in data.items() if v is not None}
+
+    def test_guide_is_open_and_structured(self):
+        page = Client().get("/guide/")
+        self.assertEqual(page.status_code, 200)
+        html = page.content.decode()
+        self.assertEqual(html.count("<h1"), 1)
+        for words in ("TalkBack", "VoiceOver", "NVDA", "Skip to main content",
+                      "Cannot attend?", "braille file", "For lecturers"):
+            self.assertIn(words, html)
+        self.assertIn('href="/guide/"', Client().get("/login/").content.decode())
+
+    def test_ten_free_collections_for_every_institution(self):
+        from .models import Resource
+
+        self.assertEqual(Resource.objects.filter(institution=None).count(), 10)
+        self.assertEqual(Client().get("/books/").status_code, 302)
+        for person in (self.student, self.t, self.hod, self.far, self.owner):
+            html = self.as_(person).get("/books/").content.decode()
+            self.assertIn("OpenStax", html)
+            self.assertIn("NOUN e-Courseware", html)
+            self.assertIn("(opens in a new tab)", html)
+            self.assertEqual(html.count("<h1"), 1)
+        found = self.as_(self.student).get("/books/?q=audiobooks").content.decode()
+        self.assertIn("LibriVox", found)
+        self.assertNotIn("OpenStax", found)
+        only = self.as_(self.student).get("/books/?kind=journals").content.decode()
+        self.assertIn("African Journals Online", only)
+        self.assertNotIn("Wikibooks", only)
+
+    def test_lecturer_adds_a_book_for_own_institution(self):
+        from .models import Resource
+
+        self.assertEqual(self.as_(self.student).get("/books/new/").status_code, 404)
+        t = self.as_(self.t)
+        self.assertEqual(t.get("/books/new/").status_code, 200)
+        # Must confirm it is free to share, and use a readable file type.
+        refused = t.post("/books/new/", self.book(confirm=None))
+        self.assertContains(refused, "may be shared freely")
+        wrong = t.post("/books/new/", self.book(file=SimpleUploadedFile("a.exe", b"x")))
+        self.assertContains(wrong, "Use an EPUB")
+        both = t.post("/books/new/", self.book(link="https://example.org/b"))
+        self.assertContains(both, "not both")
+        self.assertFalse(Resource.objects.filter(title="Notes on Soil").exists())
+        self.assertRedirects(t.post("/books/new/", self.book()), "/books/")
+        r = Resource.objects.get(title="Notes on Soil")
+        self.assertEqual(r.institution, self.poly)
+        self.assertEqual(r.formats, "EPUB")
+        own = self.as_(self.student).get("/books/").content.decode()
+        self.assertIn("Added at your institution", own)
+        self.assertIn("Download Notes on Soil (EPUB", own)
+        got = self.as_(self.student).get("/books/%d/file/" % r.pk)
+        self.assertEqual(got.status_code, 200)
+        self.assertIn("attachment", got["Content-Disposition"])
+        self.assertEqual(b"".join(got.streaming_content), b"EPUB" * 50)
+        # Another institution neither sees it nor can fetch it; nor can a visitor.
+        self.assertNotIn("Notes on Soil", self.as_(self.far).get("/books/").content.decode())
+        self.assertEqual(self.as_(self.far).get("/books/%d/file/" % r.pk).status_code, 404)
+        self.assertEqual(Client().get("/books/%d/file/" % r.pk).status_code, 302)
+        # Only the person who added it, or an administrator, can remove it.
+        self.assertEqual(self.as_(self.hod).post("/books/%d/remove/" % r.pk).status_code, 404)
+        self.assertEqual(self.as_(self.student).post("/books/%d/remove/" % r.pk).status_code, 404)
+        self.assertRedirects(t.post("/books/%d/remove/" % r.pk), "/books/")
+        self.assertFalse(Resource.objects.filter(pk=r.pk).exists())
+
+    def test_administrator_book_reaches_every_institution(self):
+        from .models import Resource
+
+        owner = self.as_(self.owner)
+        made = owner.post(
+            "/books/new/",
+            self.book(title="Open Algebra", file=None, link="https://example.org/algebra",
+                      formats="Web pages"),
+        )
+        self.assertRedirects(made, "/books/")
+        self.assertIsNone(Resource.objects.get(title="Open Algebra").institution)
+        for person in (self.student, self.far, self.hod):
+            self.assertIn("Open Algebra", self.as_(person).get("/books/").content.decode())
+        shared = Resource.objects.get(title="OpenStax")
+        self.assertEqual(self.as_(self.t).post("/books/%d/remove/" % shared.pk).status_code, 404)
+
+    def test_institution_types(self):
+        self.assertEqual(self.poly.get_kind_display(), "Polytechnic")
+        self.assertEqual(Institution.objects.create(name="U").kind, "university")

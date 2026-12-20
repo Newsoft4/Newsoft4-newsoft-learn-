@@ -14,6 +14,8 @@ class Headers:
         limit = 5.5
         if request.path.endswith("/videos/new/"):
             limit = settings.VIDEO_MAX_MB + 2
+        elif request.path == "/books/new/":
+            limit = settings.BOOK_MAX_MB + 2
         elif "/assignments/" in request.path:
             limit = settings.WORK_MAX_MB + 2
         if size > limit * 1000000:
@@ -64,7 +66,7 @@ class OneAddress:
 class FirstPassword:
     """Hold an account on the password page until its issued password is replaced."""
 
-    open_paths = ("/password/", "/logout/", "/privacy/", "/health/", "/static/")
+    open_paths = ("/password/", "/logout/", "/privacy/", "/guide/", "/health/", "/static/")
 
     def __init__(self, get_response):
         self.get_response = get_response

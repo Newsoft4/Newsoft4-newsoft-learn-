@@ -45,6 +45,11 @@ urlpatterns = [
     path("c/<int:pk>/work/<int:item>/", campus.work_file),
     path("c/<int:pk>/grades/", campus.grades),
     path("department/", campus.department),
+    path("guide/", campus.guide),
+    path("books/", campus.books),
+    path("books/new/", campus.book_new),
+    path("books/<int:item>/file/", campus.book_file),
+    path("books/<int:item>/remove/", campus.book_remove),
     path("", views.home),
 ]
 handler404 = "classroom.views.missing"

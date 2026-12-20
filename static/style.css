@@ -1689,3 +1689,36 @@ details summary {
     margin: 0.5rem 0 0;
   }
 }
+
+/* Release 2.1: guide and free books */
+.campus main h3 {
+  font-size: 1.1rem;
+  margin: 1rem 0 0.35rem;
+}
+.books {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr));
+}
+.books .card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.books .card h3 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+.books .card .actions {
+  margin-top: auto;
+}
+.books .card .btn {
+  white-space: normal;
+  text-align: left;
+}
+.search {
+  display: grid;
+  gap: 0.75rem;
+}
+nav[aria-label="In this guide"] ul {
+  list-style: none;
+  padding: 0;
+}

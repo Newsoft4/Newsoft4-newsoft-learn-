@@ -1,6 +1,6 @@
 # Learn App
 
-An accessible learning platform for universities and colleges, designed first for blind and low-vision students and usable by everyone: course readings with read-aloud, recordings with transcripts, live classes, discussions, assignments, grades and private questions to lecturers.
+An accessible learning platform for tertiary institutions in Nigeria (universities, polytechnics, monotechnics, colleges of education and colleges of health), designed first for blind and low-vision students and usable by everyone: course readings with read-aloud, recordings with transcripts, live classes, discussions, assignments, grades and private questions to lecturers.
 
 - **Invitation only.** Administrators invite Heads of Department and other administrators. Heads of Department invite lecturers, singly or by uploading the full list. Lecturers invite students.
 - **One address.** https://www.learn.newsoftplc.net. Enquiries: enquiry@new-soft-group.net.

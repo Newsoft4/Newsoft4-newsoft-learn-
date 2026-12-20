@@ -1,0 +1,6 @@
+<li class="card"><h3>{{ r.title }}</h3>
+<p class="meta">{{ r.get_kind_display }}{% if r.author %} · {{ r.author }}{% endif %}{% if r.subject %} · {{ r.subject }}{% endif %}</p>
+<p>{{ r.about }}</p>
+<p class="meta">{% if r.formats %}Formats: {{ r.formats }}. {% endif %}Free because: {{ r.licence }}.</p>
+<p class="actions">{% if r.file %}<a class="btn primary" href="/books/{{ r.pk }}/file/">Download {{ r.title }}{% if r.ending %} ({{ r.ending }}{% if r.megabytes %}, {{ r.megabytes }} MB{% endif %}){% endif %}</a>{% else %}<a class="btn primary" href="{{ r.link }}" target="_blank" rel="noopener noreferrer">Open {{ r.title }} (opens in a new tab)</a>{% endif %}</p>
+{% if r.mine %}<form method="post" action="/books/{{ r.pk }}/remove/">{% csrf_token %}<button class="link">Remove {{ r.title }} from Free books</button></form>{% endif %}</li>

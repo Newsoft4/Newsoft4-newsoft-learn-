@@ -104,8 +104,30 @@ class Institution(models.Model):
         return self.name
 
 
+class Faculty(models.Model):
+    """A faculty, school or college inside an institution, led by a Dean."""
+
+    institution = models.ForeignKey(Institution, on_delete=models.PROTECT)
+    name = models.CharField(max_length=150)
+
+    class Meta:
+        verbose_name_plural = "faculties"
+        ordering = ["name"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["institution", "name"], name="unique_faculty"
+            )
+        ]
+
+    def __str__(self):
+        return self.name
+
+
 class Department(models.Model):
     institution = models.ForeignKey(Institution, on_delete=models.PROTECT)
+    faculty = models.ForeignKey(
+        Faculty, on_delete=models.PROTECT, null=True, blank=True
+    )
     name = models.CharField(max_length=150)
 
     class Meta:
@@ -125,6 +147,8 @@ class Person(AbstractUser):
             ("student", "Student"),
             ("lecturer", "Lecturer"),
             ("hod", "Head of Department"),
+            ("dean", "Dean of Faculty"),
+            ("institution", "Institution administrator"),
         ],
         max_length=12,
         default="student",
@@ -132,9 +156,26 @@ class Person(AbstractUser):
     institution = models.ForeignKey(
         Institution, on_delete=models.PROTECT, null=True, blank=True
     )
+    faculty = models.ForeignKey(
+        Faculty, on_delete=models.PROTECT, null=True, blank=True
+    )
     department = models.ForeignKey(
         Department, on_delete=models.PROTECT, null=True, blank=True
     )
+    level = models.CharField(
+        "level or year of study", max_length=20, blank=True
+    )
+
+    # People who manage rather than teach or study, and the page each works from.
+    DESKS = {
+        "hod": "/department/",
+        "dean": "/faculty/",
+        "institution": "/institution/",
+    }
+
+    @property
+    def desk(self):
+        return self.DESKS.get(self.role, "")
     must_change = models.BooleanField(
         "must change password",
         default=False,
@@ -283,21 +324,39 @@ class Invitation(models.Model):
         ("student", "Student"),
         ("lecturer", "Lecturer"),
         ("hod", "Head of Department"),
+        ("dean", "Dean of Faculty"),
+        ("institution", "Institution administrator"),
         ("admin", "Administrator"),
     ]
     DAYS = 14
 
     digest = models.CharField(max_length=64, unique=True, editable=False)
-    role = models.CharField(max_length=10, choices=ROLES, default="student")
+    role = models.CharField(max_length=12, choices=ROLES, default="student")
     institution = models.ForeignKey(
         Institution, null=True, blank=True, on_delete=models.CASCADE
+    )
+    faculty = models.ForeignKey(
+        Faculty,
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+        help_text="Required for a Dean of Faculty.",
     )
     department = models.ForeignKey(
         Department,
         null=True,
         blank=True,
         on_delete=models.CASCADE,
-        help_text="Required for a Head of Department. Optional for a lecturer.",
+        help_text="Required for a Head of Department. Optional for a lecturer "
+        "or a student.",
+    )
+    level = models.CharField("level or year of study", max_length=20, blank=True)
+    courses = models.ManyToManyField(
+        Course,
+        blank=True,
+        related_name="pending_invitations",
+        help_text="Courses a student joins on registering, chosen by lecturers "
+        "from the department's student list.",
     )
     course = models.ForeignKey(
         Course,
@@ -364,15 +423,20 @@ class Invitation(models.Model):
 
     def clean(self):
         if self.role == "admin":
-            self.institution = self.course = self.department = None
+            self.institution = self.course = self.department = self.faculty = None
             return
+        if self.role == "institution":
+            self.course = self.department = self.faculty = None
+        if self.role == "dean":
+            if not self.faculty_id:
+                raise ValidationError("Choose the faculty this person will lead.")
+            self.course = self.department = None
+            self.institution_id = self.faculty.institution_id
+        elif self.role != "institution":
+            self.faculty = None
         if self.role == "hod" and not self.department_id:
             raise ValidationError("Choose the department this person will head.")
         if self.department_id:
-            if self.role == "student":
-                raise ValidationError(
-                    "A student invitation does not name a department."
-                )
             self.institution_id = self.department.institution_id
         if self.course_id:
             if self.role != "student":

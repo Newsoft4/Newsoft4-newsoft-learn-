@@ -1,3010 +1,3010 @@
 {
- "openapi": "3.1.0",
- "info": {
-  "title": "Learn App API",
-  "version": "2.6.0",
-  "description": "For tertiary institutions in Nigeria. Hosted only at https://www.learn.newsoftplc.net. Requests under any other host name are refused, and no cross-origin access is offered. Accounts are created by invitation only; there is no public registration. Same-origin session authentication with cookie-based CSRF protection. No static API key is issued. Example records are fictional. Use the exact paths including final slashes. All section and audio part indexes start at zero. Course tools added in release 2.0 (announcements, recordings, live classes, discussions, assignments, grades and the Head of Department page) are server-rendered HTML pages with ordinary forms under /courses/, /c/{course}/ and /department/, not JSON endpoints."
- },
- "servers": [
-  {
-   "url": "https://www.learn.newsoftplc.net",
-   "description": "Learn App. The API is served at this address only and accepts same-origin requests."
-  }
- ],
- "components": {
-  "schemas": {
-   "Error": {
-    "type": "object",
-    "properties": {
-     "error": {
-      "type": "string"
-     }
-    },
-    "required": [
-     "error"
-    ]
-   },
-   "Empty": {
-    "type": "object",
-    "maxProperties": 0
-   },
-   "Profile": {
-    "type": "object",
-    "properties": {
-     "name": {
-      "type": "string"
-     },
-     "role": {
-      "type": "string",
-      "enum": [
-       "student",
-       "lecturer"
-      ]
-     },
-     "school": {
-      "type": "string"
-     }
-    },
-    "required": [
-     "name",
-     "role",
-     "school"
-    ]
-   },
-   "Course": {
-    "type": "object",
-    "properties": {
-     "id": {
-      "type": "integer",
-      "minimum": 1,
-      "maximum": 2147483647
-     },
-     "code": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 20
-     },
-     "title": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 150
-     },
-     "teacher": {
-      "type": "string"
-     },
-     "invite": {
-      "type": "string",
-      "minLength": 12,
-      "maxLength": 12,
-      "pattern": "^[0-9A-Fa-f]{12}$",
-      "description": "Shown only to the assigned lecturer."
-     }
-    },
-    "required": [
-     "id",
-     "code",
-     "title",
-     "teacher"
-    ]
-   },
-   "Book": {
-    "type": "object",
-    "properties": {
-     "id": {
-      "type": "integer",
-      "minimum": 1,
-      "maximum": 2147483647
-     },
-     "title": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 150
-     },
-     "course": {
-      "type": "integer",
-      "minimum": 1,
-      "maximum": 2147483647
-     },
-     "count": {
-      "type": "integer",
-      "minimum": 1,
-      "maximum": 100
-     },
-     "withdrawn": {
-      "type": "boolean"
-     },
-     "section": {
-      "type": "integer",
-      "minimum": 0,
-      "maximum": 99
-     },
-     "bookmark": {
-      "type": [
-       "integer",
-       "null"
-      ],
-      "minimum": 0,
-      "maximum": 99
-     },
-     "finished": {
-      "type": "boolean"
-     },
-     "touched": {
-      "type": [
-       "string",
-       "null"
-      ],
-      "format": "date-time"
-     }
-    },
-    "required": [
-     "id",
-     "title",
-     "course",
-     "count",
-     "withdrawn",
-     "section",
-     "bookmark",
-     "finished",
-     "touched"
-    ]
-   },
-   "Thread": {
-    "type": "object",
-    "properties": {
-     "id": {
-      "type": "integer",
-      "minimum": 1,
-      "maximum": 2147483647
-     },
-     "book": {
-      "type": "integer",
-      "minimum": 1,
-      "maximum": 2147483647
-     },
-     "section": {
-      "type": "integer",
-      "minimum": 0,
-      "maximum": 99
-     },
-     "topic": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 180
-     },
-     "unread": {
-      "type": "boolean"
-     },
-     "last": {
-      "type": "string",
-      "maxLength": 220
-     },
-     "updated": {
-      "type": [
-       "string",
-       "null"
-      ],
-      "format": "date-time"
-     },
-     "person": {
-      "type": "string"
-     }
-    },
-    "required": [
-     "id",
-     "book",
-     "section",
-     "topic",
-     "unread",
-     "last",
-     "updated",
-     "person"
-    ]
-   },
-   "State": {
-    "type": "object",
-    "properties": {
-     "me": {
-      "$ref": "#/components/schemas/Profile"
-     },
-     "courses": {
-      "type": "array",
-      "items": {
-       "$ref": "#/components/schemas/Course"
-      }
-     },
-     "books": {
-      "type": "array",
-      "items": {
-       "$ref": "#/components/schemas/Book"
-      }
-     },
-     "threads": {
-      "type": "array",
-      "items": {
-       "$ref": "#/components/schemas/Thread"
-      }
-     }
-    },
-    "required": [
-     "me",
-     "courses",
-     "books",
-     "threads"
-    ]
-   },
-   "Section": {
-    "type": "object",
-    "properties": {
-     "heading": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 180
-     },
-     "text": {
-      "type": "string"
-     },
-     "audioParts": {
-      "type": "integer",
-      "minimum": 1
-     }
-    },
-    "required": [
-     "heading",
-     "text",
-     "audioParts"
-    ]
-   },
-   "Message": {
-    "type": "object",
-    "properties": {
-     "id": {
-      "type": "integer",
-      "minimum": 1,
-      "maximum": 2147483647
-     },
-     "mine": {
-      "type": "boolean"
-     },
-     "text": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 3000
-     },
-     "sent": {
-      "type": "string",
-      "format": "date-time"
-     }
-    },
-    "required": [
-     "id",
-     "mine",
-     "text",
-     "sent"
-    ]
-   },
-   "Member": {
-    "type": "object",
-    "properties": {
-     "id": {
-      "type": "integer",
-      "minimum": 1,
-      "maximum": 2147483647
-     },
-     "name": {
-      "type": "string"
-     },
-     "user": {
-      "type": "string"
-     }
-    },
-    "required": [
-     "id",
-     "name",
-     "user"
-    ]
-   }
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Learn App API",
+    "version": "2.7.0",
+    "description": "For tertiary institutions in Nigeria. Hosted only at https://www.learn.newsoftplc.net. Requests under any other host name are refused, and no cross-origin access is offered. Accounts are created by invitation only; there is no public registration. Same-origin session authentication with cookie-based CSRF protection. No static API key is issued. Example records are fictional. Use the exact paths including final slashes. All section and audio part indexes start at zero. Course tools added in release 2.0 (announcements, recordings, live classes, discussions, assignments, grades and the Head of Department page) are server-rendered HTML pages with ordinary forms under /courses/, /c/{course}/ and /department/, not JSON endpoints. Release 2.7: accounts come through one chain of invitations (platform administrator, institution administrator at /institution/, Dean at /faculty/, Head of Department at /department/ with the department student list, lecturer, student). These are server-rendered pages with ordinary forms, not JSON endpoints."
   },
-  "securitySchemes": {
-   "Session": {
-    "type": "apiKey",
-    "name": "sessionid",
-    "in": "cookie",
-    "description": "Django session cookie set by successful form login. Keep cookies in the same client."
-   },
-   "CsrfCookie": {
-    "type": "apiKey",
-    "in": "cookie",
-    "name": "csrftoken",
-    "description": "HttpOnly cookie placed by the login and home pages. Retain the automatically rotated cookie."
-   },
-   "CsrfHeader": {
-    "type": "apiKey",
-    "in": "header",
-    "name": "X-CSRFToken",
-    "description": "Masked token from the hidden csrfmiddlewaretoken input on the signed-in home page."
-   }
-  }
- },
- "security": [
-  {
-   "Session": []
-  }
- ],
- "paths": {
-  "/health/": {
-   "get": {
-    "operationId": "health",
-    "tags": [
-     "Service"
-    ],
-    "summary": "Check application and database",
-    "description": "No account needed.",
-    "responses": {
-     "200": {
-      "description": "Database responded.",
-      "content": {
-       "text/plain": {
-        "schema": {
-         "type": "string"
-        },
-        "example": "OK"
-       }
-      }
-     }
-    },
-    "security": []
-   }
-  },
-  "/login/": {
-   "get": {
-    "operationId": "loginForm",
-    "tags": [
-     "Session"
-    ],
-    "summary": "Get the sign-in form",
-    "description": "Store cookies and read the hidden csrfmiddlewaretoken value.",
-    "responses": {
-     "200": {
-      "description": "HTML sign-in form.",
-      "content": {
-       "text/html": {
-        "schema": {
-         "type": "string"
-        }
-       }
-      }
-     },
-     "302": {
-      "description": "Follow the same-origin redirect. Preserve response cookies."
-     }
-    },
-    "security": []
-   },
-   "post": {
-    "operationId": "login",
-    "tags": [
-     "Session"
-    ],
-    "summary": "Sign in using an institution account",
-    "description": "Submit the form token with the matching CSRF cookie. Send a matching Origin on HTTPS. Confirm access with GET /api/state/ after sign-in.",
-    "responses": {
-     "302": {
-      "description": "Follow the same-origin redirect. Preserve response cookies."
-     },
-     "200": {
-      "description": "Sign-in form returned with errors.",
-      "content": {
-       "text/html": {
-        "schema": {
-         "type": "string"
-        }
-       }
-      }
-     },
-     "403": {
-      "description": "CSRF rejection or account lockout.",
-      "content": {
-       "text/html": {
-        "schema": {
-         "type": "string"
-        }
-       }
-      }
-     },
-     "429": {
-      "description": "Sign-in temporarily paused.",
-      "content": {
-       "text/html": {
-        "schema": {
-         "type": "string"
-        }
-       }
-      }
-     }
-    },
-    "security": [
-     {
-      "CsrfCookie": []
-     }
-    ],
-    "requestBody": {
-     "required": true,
-     "content": {
-      "application/x-www-form-urlencoded": {
-       "schema": {
+  "servers": [
+    {
+      "url": "https://www.learn.newsoftplc.net",
+      "description": "Learn App. The API is served at this address only and accepts same-origin requests."
+    }
+  ],
+  "components": {
+    "schemas": {
+      "Error": {
         "type": "object",
         "properties": {
-         "username": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 150
-         },
-         "password": {
-          "type": "string",
-          "format": "password",
-          "writeOnly": true
-         },
-         "csrfmiddlewaretoken": {
-          "type": "string"
-         },
-         "next": {
-          "type": "string"
-         }
+          "error": {
+            "type": "string"
+          }
         },
         "required": [
-         "username",
-         "password",
-         "csrfmiddlewaretoken"
+          "error"
         ]
-       }
-      }
-     }
-    }
-   }
-  },
-  "/": {
-   "get": {
-    "operationId": "home",
-    "tags": [
-     "Session"
-    ],
-    "summary": "Get the signed-in application page",
-    "description": "Read the fresh hidden token here after login. Superusers go to administration.",
-    "responses": {
-     "200": {
-      "description": "Home with a masked CSRF token.",
-      "content": {
-       "text/html": {
-        "schema": {
-         "type": "string"
-        }
-       }
-      }
-     },
-     "302": {
-      "description": "Follow the same-origin redirect. Preserve response cookies."
-     }
-    }
-   }
-  },
-  "/logout/": {
-   "post": {
-    "operationId": "logout",
-    "tags": [
-     "Session"
-    ],
-    "summary": "Sign out",
-    "description": "Use the same session and X-CSRFToken header. A normal form can send csrfmiddlewaretoken instead.",
-    "responses": {
-     "302": {
-      "description": "Follow the same-origin redirect. Preserve response cookies."
-     },
-     "403": {
-      "description": "CSRF error.",
-      "content": {
-       "text/html": {
-        "schema": {
-         "type": "string"
-        }
-       }
-      }
-     }
-    },
-    "security": [
-     {
-      "Session": [],
-      "CsrfCookie": [],
-      "CsrfHeader": []
-     }
-    ]
-   }
-  },
-  "/password/": {
-   "get": {
-    "operationId": "passwordForm",
-    "tags": [
-     "Session"
-    ],
-    "summary": "Open the password change form",
-    "description": "Use this page within a signed-in browser.",
-    "responses": {
-     "200": {
-      "description": "Change password.",
-      "content": {
-       "text/html": {
-        "schema": {
-         "type": "string"
-        }
-       }
-      }
-     },
-     "302": {
-      "description": "Follow the same-origin redirect. Preserve response cookies."
-     }
-    }
-   },
-   "post": {
-    "operationId": "changePassword",
-    "tags": [
-     "Session"
-    ],
-    "summary": "Submit a password change",
-    "description": "Use the masked token from the password form. Fetch the home page again after a successful change.",
-    "responses": {
-     "200": {
-      "description": "Review form errors.",
-      "content": {
-       "text/html": {
-        "schema": {
-         "type": "string"
-        }
-       }
-      }
-     },
-     "302": {
-      "description": "Follow the same-origin redirect. Preserve response cookies."
-     },
-     "403": {
-      "description": "CSRF error.",
-      "content": {
-       "text/html": {
-        "schema": {
-         "type": "string"
-        }
-       }
-      }
-     }
-    },
-    "security": [
-     {
-      "Session": [],
-      "CsrfCookie": []
-     }
-    ],
-    "requestBody": {
-     "required": true,
-     "content": {
-      "application/x-www-form-urlencoded": {
-       "schema": {
+      },
+      "Empty": {
+        "type": "object",
+        "maxProperties": 0
+      },
+      "Profile": {
         "type": "object",
         "properties": {
-         "old_password": {
-          "type": "string",
-          "format": "password",
-          "writeOnly": true
-         },
-         "new_password1": {
-          "type": "string",
-          "format": "password",
-          "writeOnly": true
-         },
-         "new_password2": {
-          "type": "string",
-          "format": "password",
-          "writeOnly": true
-         },
-         "csrfmiddlewaretoken": {
-          "type": "string"
-         }
-        },
-        "required": [
-         "old_password",
-         "new_password1",
-         "new_password2",
-         "csrfmiddlewaretoken"
-        ]
-       }
-      }
-     }
-    }
-   }
-  },
-  "/text/": {
-   "get": {
-    "operationId": "textLibrary",
-    "tags": [
-     "Reading"
-    ],
-    "summary": "Text-only library",
-    "description": "Accessible HTML for a signed-in reader. No JavaScript required.",
-    "responses": {
-     "200": {
-      "description": "Text-only library",
-      "content": {
-       "text/html": {
-        "schema": {
-         "type": "string"
-        }
-       }
-      }
-     },
-     "302": {
-      "description": "Follow the same-origin redirect. Preserve response cookies."
-     },
-     "404": {
-      "description": "Reading unavailable.",
-      "content": {
-       "text/html": {
-        "schema": {
-         "type": "string"
-        }
-       }
-      }
-     }
-    }
-   }
-  },
-  "/text/{book}/": {
-   "get": {
-    "operationId": "textBook",
-    "tags": [
-     "Reading"
-    ],
-    "summary": "Text-only reading",
-    "description": "Accessible HTML for a signed-in reader. No JavaScript required.",
-    "responses": {
-     "200": {
-      "description": "Text-only reading",
-      "content": {
-       "text/html": {
-        "schema": {
-         "type": "string"
-        }
-       }
-      }
-     },
-     "302": {
-      "description": "Follow the same-origin redirect. Preserve response cookies."
-     },
-     "404": {
-      "description": "Reading unavailable.",
-      "content": {
-       "text/html": {
-        "schema": {
-         "type": "string"
-        }
-       }
-      }
-     }
-    },
-    "parameters": [
-     {
-      "name": "book",
-      "in": "path",
-      "required": true,
-      "schema": {
-       "type": "integer",
-       "minimum": 1,
-       "maximum": 2147483647
-      },
-      "description": "Material ID in books[].id."
-     }
-    ]
-   }
-  },
-  "/speech/{book}/{section}/{part}/": {
-   "get": {
-    "operationId": "audio",
-    "tags": [
-     "Reading"
-    ],
-    "summary": "Play an MP3 segment",
-    "description": "Use audioParts from the corresponding section. The session must still have access to the reading.",
-    "responses": {
-     "200": {
-      "description": "English MP3 segment.",
-      "content": {
-       "audio/mpeg": {
-        "schema": {
-         "type": "string",
-         "format": "binary"
-        }
-       }
-      }
-     },
-     "302": {
-      "description": "Follow the same-origin redirect. Preserve response cookies."
-     },
-     "404": {
-      "description": "Reading or segment unavailable.",
-      "content": {
-       "text/html": {
-        "schema": {
-         "type": "string"
-        }
-       }
-      }
-     },
-     "503": {
-      "description": "Audio generation failed."
-     }
-    },
-    "parameters": [
-     {
-      "name": "book",
-      "in": "path",
-      "required": true,
-      "schema": {
-       "type": "integer",
-       "minimum": 1,
-       "maximum": 2147483647
-      },
-      "description": "Material ID in books[].id."
-     },
-     {
-      "name": "section",
-      "in": "path",
-      "required": true,
-      "schema": {
-       "type": "integer",
-       "minimum": 0,
-       "maximum": 99
-      },
-      "description": "Zero-based section index."
-     },
-     {
-      "name": "part",
-      "in": "path",
-      "required": true,
-      "schema": {
-       "type": "integer",
-       "minimum": 0
-      },
-      "description": "Zero-based audio segment, below audioParts."
-     }
-    ]
-   }
-  },
-  "/api/state/": {
-   "get": {
-    "operationId": "getState",
-    "tags": [
-     "Student and lecturer"
-    ],
-    "summary": "Load the learning dashboard",
-    "description": "Returns the profile, courses, readings and conversation summaries for this account. Lecturers also receive join codes for their own courses.",
-    "responses": {
-     "200": {
-      "description": "Success.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/State"
-        },
-        "example": {
-         "me": {
-          "name": "Amina Yusuf",
-          "role": "student",
-          "school": "Example University"
-         },
-         "courses": [
-          {
-           "id": 7,
-           "code": "POL 101",
-           "title": "Political Science",
-           "teacher": "Dr Musa Bello"
-          }
-         ],
-         "books": [
-          {
-           "id": 41,
-           "course": 7,
-           "title": "Representation",
-           "count": 1,
-           "section": 0,
-           "bookmark": null,
-           "finished": false,
-           "withdrawn": false,
-           "touched": null
-          }
-         ],
-         "threads": []
-        }
-       }
-      }
-     },
-     "401": {
-      "description": "Session absent or expired.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "403": {
-      "description": "Account lacks learning access, or the CSRF check failed. The CSRF error page is HTML.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       },
-       "text/html": {
-        "schema": {
-         "type": "string"
-        }
-       }
-      }
-     },
-     "404": {
-      "description": "Resource or action unavailable for this account.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     }
-    },
-    "security": [
-     {
-      "Session": []
-     }
-    ]
-   }
-  },
-  "/api/book/{book}/": {
-   "get": {
-    "operationId": "getBook",
-    "tags": [
-     "Student and lecturer"
-    ],
-    "summary": "Read a course material",
-    "description": "Use a book ID from the dashboard. Each section includes a heading, body text and the number of MP3 segments.",
-    "responses": {
-     "200": {
-      "description": "Success.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "properties": {
-          "sections": {
-           "type": "array",
-           "items": {
-            "$ref": "#/components/schemas/Section"
-           }
-          }
-         },
-         "required": [
-          "sections"
-         ]
-        },
-        "example": {
-         "sections": [
-          {
-           "heading": "Participation",
-           "text": "How can a class representative report back?",
-           "audioParts": 1
-          }
-         ]
-        }
-       }
-      }
-     },
-     "401": {
-      "description": "Session absent or expired.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "403": {
-      "description": "Account lacks learning access, or the CSRF check failed. The CSRF error page is HTML.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       },
-       "text/html": {
-        "schema": {
-         "type": "string"
-        }
-       }
-      }
-     },
-     "404": {
-      "description": "Resource or action unavailable for this account.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     }
-    },
-    "security": [
-     {
-      "Session": []
-     }
-    ],
-    "parameters": [
-     {
-      "name": "book",
-      "in": "path",
-      "required": true,
-      "schema": {
-       "type": "integer",
-       "minimum": 1,
-       "maximum": 2147483647
-      },
-      "description": "Material ID in books[].id."
-     }
-    ]
-   }
-  },
-  "/api/thread/{thread}/": {
-   "get": {
-    "operationId": "getThread",
-    "tags": [
-     "Student and lecturer"
-    ],
-    "summary": "Read a conversation",
-    "description": "Only the student and assigned lecturer can access an active thread. Fetching messages does not mark them as read.",
-    "responses": {
-     "200": {
-      "description": "Success.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "properties": {
-          "messages": {
-           "type": "array",
-           "items": {
-            "$ref": "#/components/schemas/Message"
-           }
-          }
-         },
-         "required": [
-          "messages"
-         ]
-        },
-        "example": {
-         "messages": [
-          {
-           "id": 81,
-           "mine": true,
-           "text": "Could you give a campus example?",
-           "sent": "2026-12-18T09:00:00Z"
-          }
-         ]
-        }
-       }
-      }
-     },
-     "401": {
-      "description": "Session absent or expired.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "403": {
-      "description": "Account lacks learning access, or the CSRF check failed. The CSRF error page is HTML.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       },
-       "text/html": {
-        "schema": {
-         "type": "string"
-        }
-       }
-      }
-     },
-     "404": {
-      "description": "Resource or action unavailable for this account.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     }
-    },
-    "security": [
-     {
-      "Session": []
-     }
-    ],
-    "parameters": [
-     {
-      "name": "thread",
-      "in": "path",
-      "required": true,
-      "schema": {
-       "type": "integer",
-       "minimum": 1,
-       "maximum": 2147483647
-      },
-      "description": "Conversation ID in threads[].id."
-     }
-    ]
-   }
-  },
-  "/api/unread/": {
-   "get": {
-    "operationId": "unreadCount",
-    "tags": [
-     "Student and lecturer"
-    ],
-    "summary": "Count unread conversations",
-    "description": "total counts distinct conversations. latest is the newest unread message ID, or null when there are none.",
-    "responses": {
-     "200": {
-      "description": "Success.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "properties": {
-          "total": {
-           "type": "integer",
-           "minimum": 0
+          "name": {
+            "type": "string"
           },
-          "latest": {
-           "type": [
-            "integer",
-            "null"
-           ],
-           "minimum": 1,
-           "maximum": 2147483647
+          "role": {
+            "type": "string",
+            "enum": [
+              "student",
+              "lecturer"
+            ]
+          },
+          "school": {
+            "type": "string"
           }
-         },
-         "required": [
-          "total",
-          "latest"
-         ]
-        },
-        "example": {
-         "total": 1,
-         "latest": 82
-        }
-       }
-      }
-     },
-     "401": {
-      "description": "Session absent or expired.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "403": {
-      "description": "Account lacks learning access, or the CSRF check failed. The CSRF error page is HTML.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       },
-       "text/html": {
-        "schema": {
-         "type": "string"
-        }
-       }
-      }
-     },
-     "404": {
-      "description": "Resource or action unavailable for this account.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     }
-    },
-    "security": [
-     {
-      "Session": []
-     }
-    ]
-   }
-  },
-  "/api/reply/": {
-   "post": {
-    "operationId": "sendReply",
-    "tags": [
-     "Student and lecturer"
-    ],
-    "summary": "Reply to a conversation",
-    "description": "Provide the thread ID and up to 3,000 characters. Fetch the thread again to obtain the new message ID.",
-    "responses": {
-     "200": {
-      "description": "Success.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Empty"
-        },
-        "example": {}
-       }
-      }
-     },
-     "400": {
-      "description": "Invalid request, missing field or failed document conversion.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "401": {
-      "description": "Session absent or expired.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "403": {
-      "description": "Account lacks learning access, or the CSRF check failed. The CSRF error page is HTML.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       },
-       "text/html": {
-        "schema": {
-         "type": "string"
-        }
-       }
-      }
-     },
-     "404": {
-      "description": "Resource or action unavailable for this account.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "413": {
-      "description": "Request exceeds the total upload limit.",
-      "content": {
-       "text/html": {
-        "schema": {
-         "type": "string"
-        }
-       }
-      }
-     }
-    },
-    "security": [
-     {
-      "Session": [],
-      "CsrfCookie": [],
-      "CsrfHeader": []
-     }
-    ],
-    "requestBody": {
-     "required": true,
-     "content": {
-      "application/json": {
-       "schema": {
-        "type": "object",
-        "properties": {
-         "thread": {
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 2147483647
-         },
-         "message": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 3000
-         }
         },
         "required": [
-         "thread",
-         "message"
+          "name",
+          "role",
+          "school"
         ]
-       },
-       "example": {
-        "thread": 19,
-        "message": "Consider how your class representative shares meeting decisions."
-       }
-      }
-     }
-    }
-   }
-  },
-  "/api/seen/": {
-   "post": {
-    "operationId": "markSeen",
-    "tags": [
-     "Student and lecturer"
-    ],
-    "summary": "Mark incoming messages as read",
-    "description": "through is the highest message ID displayed to the reader. Only incoming messages up to and including that ID are marked.",
-    "responses": {
-     "200": {
-      "description": "Success.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Empty"
-        },
-        "example": {}
-       }
-      }
-     },
-     "400": {
-      "description": "Invalid request, missing field or failed document conversion.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "401": {
-      "description": "Session absent or expired.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "403": {
-      "description": "Account lacks learning access, or the CSRF check failed. The CSRF error page is HTML.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       },
-       "text/html": {
-        "schema": {
-         "type": "string"
-        }
-       }
-      }
-     },
-     "404": {
-      "description": "Resource or action unavailable for this account.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "413": {
-      "description": "Request exceeds the total upload limit.",
-      "content": {
-       "text/html": {
-        "schema": {
-         "type": "string"
-        }
-       }
-      }
-     }
-    },
-    "security": [
-     {
-      "Session": [],
-      "CsrfCookie": [],
-      "CsrfHeader": []
-     }
-    ],
-    "requestBody": {
-     "required": true,
-     "content": {
-      "application/json": {
-       "schema": {
-        "type": "object",
-        "properties": {
-         "thread": {
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 2147483647
-         },
-         "through": {
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 2147483647
-         }
-        },
-        "required": [
-         "thread",
-         "through"
-        ]
-       },
-       "example": {
-        "thread": 19,
-        "through": 82
-       }
-      }
-     }
-    }
-   }
-  },
-  "/api/join/": {
-   "post": {
-    "operationId": "joinCourse",
-    "tags": [
-     "Student"
-    ],
-    "summary": "Join an institution course",
-    "description": "Use the 12-character invitation from the lecturer. An invitation from a different institution will fail.",
-    "responses": {
-     "200": {
-      "description": "Success.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "properties": {
-          "course": {
-           "type": "integer",
-           "minimum": 1,
-           "maximum": 2147483647
-          }
-         },
-         "required": [
-          "course"
-         ]
-        },
-        "example": {
-         "course": 7
-        }
-       }
-      }
-     },
-     "400": {
-      "description": "Invalid request, missing field or failed document conversion.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "401": {
-      "description": "Session absent or expired.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "403": {
-      "description": "Account lacks learning access, or the CSRF check failed. The CSRF error page is HTML.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       },
-       "text/html": {
-        "schema": {
-         "type": "string"
-        }
-       }
-      }
-     },
-     "404": {
-      "description": "Resource or action unavailable for this account.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "413": {
-      "description": "Request exceeds the total upload limit.",
-      "content": {
-       "text/html": {
-        "schema": {
-         "type": "string"
-        }
-       }
-      }
-     }
-    },
-    "security": [
-     {
-      "Session": [],
-      "CsrfCookie": [],
-      "CsrfHeader": []
-     }
-    ],
-    "requestBody": {
-     "required": true,
-     "content": {
-      "application/json": {
-       "schema": {
-        "type": "object",
-        "properties": {
-         "code": {
-          "type": "string",
-          "minLength": 12,
-          "maxLength": 12,
-          "pattern": "^[0-9A-Fa-f]{12}$"
-         }
-        },
-        "required": [
-         "code"
-        ]
-       },
-       "example": {
-        "code": "A1B2C3D4E5F6"
-       }
-      }
-     }
-    }
-   }
-  },
-  "/api/progress/": {
-   "post": {
-    "operationId": "saveProgress",
-    "tags": [
-     "Student"
-    ],
-    "summary": "Save a position or bookmark",
-    "description": "Provide book and section. Omit bookmark to keep it, or use null to clear it. The optional finished flag can be set true only on the last section.",
-    "responses": {
-     "200": {
-      "description": "Success.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Empty"
-        },
-        "example": {}
-       }
-      }
-     },
-     "400": {
-      "description": "Invalid request, missing field or failed document conversion.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "401": {
-      "description": "Session absent or expired.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "403": {
-      "description": "Account lacks learning access, or the CSRF check failed. The CSRF error page is HTML.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       },
-       "text/html": {
-        "schema": {
-         "type": "string"
-        }
-       }
-      }
-     },
-     "404": {
-      "description": "Resource or action unavailable for this account.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "413": {
-      "description": "Request exceeds the total upload limit.",
-      "content": {
-       "text/html": {
-        "schema": {
-         "type": "string"
-        }
-       }
-      }
-     }
-    },
-    "security": [
-     {
-      "Session": [],
-      "CsrfCookie": [],
-      "CsrfHeader": []
-     }
-    ],
-    "requestBody": {
-     "required": true,
-     "content": {
-      "application/json": {
-       "schema": {
-        "type": "object",
-        "properties": {
-         "book": {
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 2147483647
-         },
-         "section": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 99
-         },
-         "bookmark": {
-          "type": [
-           "integer",
-           "null"
-          ],
-          "minimum": 0,
-          "maximum": 99
-         },
-         "finished": {
-          "type": "boolean"
-         }
-        },
-        "required": [
-         "book",
-         "section"
-        ]
-       },
-       "example": {
-        "book": 41,
-        "section": 0,
-        "bookmark": 0,
-        "finished": false
-       }
-      }
-     }
-    }
-   }
-  },
-  "/api/ask/": {
-   "post": {
-    "operationId": "askQuestion",
-    "tags": [
-     "Student"
-    ],
-    "summary": "Ask about a section",
-    "description": "The server selects the assigned lecturer and adds the section heading. Use up to 3,000 characters. Every successful submission creates a separate thread.",
-    "responses": {
-     "200": {
-      "description": "Success.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "properties": {
-          "thread": {
-           "type": "integer",
-           "minimum": 1,
-           "maximum": 2147483647
-          }
-         },
-         "required": [
-          "thread"
-         ]
-        },
-        "example": {
-         "thread": 19
-        }
-       }
-      }
-     },
-     "400": {
-      "description": "Invalid request, missing field or failed document conversion.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "401": {
-      "description": "Session absent or expired.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "403": {
-      "description": "Account lacks learning access, or the CSRF check failed. The CSRF error page is HTML.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       },
-       "text/html": {
-        "schema": {
-         "type": "string"
-        }
-       }
-      }
-     },
-     "404": {
-      "description": "Resource or action unavailable for this account.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "413": {
-      "description": "Request exceeds the total upload limit.",
-      "content": {
-       "text/html": {
-        "schema": {
-         "type": "string"
-        }
-       }
-      }
-     }
-    },
-    "security": [
-     {
-      "Session": [],
-      "CsrfCookie": [],
-      "CsrfHeader": []
-     }
-    ],
-    "requestBody": {
-     "required": true,
-     "content": {
-      "application/json": {
-       "schema": {
-        "type": "object",
-        "properties": {
-         "book": {
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 2147483647
-         },
-         "section": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 99
-         },
-         "message": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 3000
-         }
-        },
-        "required": [
-         "book",
-         "section",
-         "message"
-        ]
-       },
-       "example": {
-        "book": 41,
-        "section": 0,
-        "message": "Could you give a campus example?"
-       }
-      }
-     }
-    }
-   }
-  },
-  "/api/create/": {
-   "post": {
-    "operationId": "createCourse",
-    "tags": [
-     "Lecturer"
-    ],
-    "summary": "Create a course",
-    "description": "Use a course code up to 20 characters and a title up to 150. Retrieve the invitation from the dashboard.",
-    "responses": {
-     "200": {
-      "description": "Success.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "properties": {
-          "course": {
-           "type": "integer",
-           "minimum": 1,
-           "maximum": 2147483647
-          }
-         },
-         "required": [
-          "course"
-         ]
-        },
-        "example": {
-         "course": 7
-        }
-       }
-      }
-     },
-     "400": {
-      "description": "Invalid request, missing field or failed document conversion.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "401": {
-      "description": "Session absent or expired.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "403": {
-      "description": "Account lacks learning access, or the CSRF check failed. The CSRF error page is HTML.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       },
-       "text/html": {
-        "schema": {
-         "type": "string"
-        }
-       }
-      }
-     },
-     "404": {
-      "description": "Resource or action unavailable for this account.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "413": {
-      "description": "Request exceeds the total upload limit.",
-      "content": {
-       "text/html": {
-        "schema": {
-         "type": "string"
-        }
-       }
-      }
-     }
-    },
-    "security": [
-     {
-      "Session": [],
-      "CsrfCookie": [],
-      "CsrfHeader": []
-     }
-    ],
-    "requestBody": {
-     "required": true,
-     "content": {
-      "application/json": {
-       "schema": {
-        "type": "object",
-        "properties": {
-         "code": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 20
-         },
-         "title": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 150
-         }
-        },
-        "required": [
-         "code",
-         "title"
-        ]
-       },
-       "example": {
-        "code": "POL 101",
-        "title": "Political Science"
-       }
-      }
-     }
-    }
-   }
-  },
-  "/api/roster/{course}/": {
-   "get": {
-    "operationId": "listStudents",
-    "tags": [
-     "Lecturer"
-    ],
-    "summary": "List enrolled students",
-    "description": "Use your own course ID. Each entry contains an account ID, display name and username.",
-    "responses": {
-     "200": {
-      "description": "Success.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "properties": {
-          "people": {
-           "type": "array",
-           "items": {
-            "$ref": "#/components/schemas/Member"
-           }
-          }
-         },
-         "required": [
-          "people"
-         ]
-        },
-        "example": {
-         "people": [
-          {
-           "id": 23,
-           "name": "Amina Yusuf",
-           "user": "amina"
-          }
-         ]
-        }
-       }
-      }
-     },
-     "401": {
-      "description": "Session absent or expired.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "403": {
-      "description": "Account lacks learning access, or the CSRF check failed. The CSRF error page is HTML.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       },
-       "text/html": {
-        "schema": {
-         "type": "string"
-        }
-       }
-      }
-     },
-     "404": {
-      "description": "Resource or action unavailable for this account.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     }
-    },
-    "security": [
-     {
-      "Session": []
-     }
-    ],
-    "parameters": [
-     {
-      "name": "course",
-      "in": "path",
-      "required": true,
-      "schema": {
-       "type": "integer",
-       "minimum": 1,
-       "maximum": 2147483647
       },
-      "description": "Course ID in courses[].id."
-     }
-    ]
-   }
-  },
-  "/api/import/": {
-   "post": {
-    "operationId": "importDocument",
-    "tags": [
-     "Lecturer"
-    ],
-    "summary": "Extract text for review",
-    "description": "Upload one file in the multipart field file. Accepts UTF-8 TXT, DOCX and text PDFs up to 5,000,000 bytes. PDF limit is 60 pages. Correct the text and supply descriptions before publishing. Scanned pages may require OCR.",
-    "responses": {
-     "200": {
-      "description": "Success.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "properties": {
-          "text": {
-           "type": "string"
-          }
-         },
-         "required": [
-          "text"
-         ]
-        },
-        "example": {
-         "text": "# Participation\nHow can a class representative report back?"
-        }
-       }
-      }
-     },
-     "400": {
-      "description": "Invalid request, missing field or failed document conversion.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "401": {
-      "description": "Session absent or expired.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "403": {
-      "description": "Account lacks learning access, or the CSRF check failed. The CSRF error page is HTML.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       },
-       "text/html": {
-        "schema": {
-         "type": "string"
-        }
-       }
-      }
-     },
-     "404": {
-      "description": "Resource or action unavailable for this account.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "413": {
-      "description": "Request exceeds the total upload limit.",
-      "content": {
-       "text/html": {
-        "schema": {
-         "type": "string"
-        }
-       }
-      }
-     }
-    },
-    "security": [
-     {
-      "Session": [],
-      "CsrfCookie": [],
-      "CsrfHeader": []
-     }
-    ],
-    "requestBody": {
-     "required": true,
-     "content": {
-      "multipart/form-data": {
-       "schema": {
+      "Course": {
         "type": "object",
         "properties": {
-         "file": {
-          "type": "string",
-          "format": "binary"
-         }
+          "id": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 20
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 150
+          },
+          "teacher": {
+            "type": "string"
+          },
+          "invite": {
+            "type": "string",
+            "minLength": 12,
+            "maxLength": 12,
+            "pattern": "^[0-9A-Fa-f]{12}$",
+            "description": "Shown only to the assigned lecturer."
+          }
         },
         "required": [
-         "file"
+          "id",
+          "code",
+          "title",
+          "teacher"
         ]
-       }
-      }
-     }
-    }
-   }
-  },
-  "/api/publish/": {
-   "post": {
-    "operationId": "publishReading",
-    "tags": [
-     "Lecturer"
-    ],
-    "summary": "Publish reviewed text",
-    "description": "Begin each heading with # and a space on a separate line. Include a paragraph after each heading. Up to 100 sections, 180 characters per heading and 120,000 characters for the reading. Supply a title up to 150 characters.",
-    "responses": {
-     "200": {
-      "description": "Success.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "properties": {
+      },
+      "Book": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 150
+          },
+          "course": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "withdrawn": {
+            "type": "boolean"
+          },
+          "section": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 99
+          },
+          "bookmark": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 99
+          },
+          "finished": {
+            "type": "boolean"
+          },
+          "touched": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "course",
+          "count",
+          "withdrawn",
+          "section",
+          "bookmark",
+          "finished",
+          "touched"
+        ]
+      },
+      "Thread": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
           "book": {
-           "type": "integer",
-           "minimum": 1,
-           "maximum": 2147483647
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "section": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 99
+          },
+          "topic": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 180
+          },
+          "unread": {
+            "type": "boolean"
+          },
+          "last": {
+            "type": "string",
+            "maxLength": 220
+          },
+          "updated": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "person": {
+            "type": "string"
           }
-         },
-         "required": [
-          "book"
-         ]
-        },
-        "example": {
-         "book": 41
-        }
-       }
-      }
-     },
-     "400": {
-      "description": "Invalid request, missing field or failed document conversion.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "401": {
-      "description": "Session absent or expired.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "403": {
-      "description": "Account lacks learning access, or the CSRF check failed. The CSRF error page is HTML.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       },
-       "text/html": {
-        "schema": {
-         "type": "string"
-        }
-       }
-      }
-     },
-     "404": {
-      "description": "Resource or action unavailable for this account.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "413": {
-      "description": "Request exceeds the total upload limit.",
-      "content": {
-       "text/html": {
-        "schema": {
-         "type": "string"
-        }
-       }
-      }
-     }
-    },
-    "security": [
-     {
-      "Session": [],
-      "CsrfCookie": [],
-      "CsrfHeader": []
-     }
-    ],
-    "requestBody": {
-     "required": true,
-     "content": {
-      "application/json": {
-       "schema": {
-        "type": "object",
-        "properties": {
-         "course": {
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 2147483647
-         },
-         "title": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 150
-         },
-         "body": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 120000
-         }
         },
         "required": [
-         "course",
-         "title",
-         "body"
+          "id",
+          "book",
+          "section",
+          "topic",
+          "unread",
+          "last",
+          "updated",
+          "person"
         ]
-       },
-       "example": {
-        "course": 7,
-        "title": "Representation",
-        "body": "# Participation\nHow can a class representative report back?"
-       }
-      }
-     }
-    }
-   }
-  },
-  "/api/visibility/": {
-   "post": {
-    "operationId": "changeVisibility",
-    "tags": [
-     "Lecturer"
-    ],
-    "summary": "Withdraw or restore a reading",
-    "description": "Set withdrawn to true to hide the material and linked conversations, or false to restore them. Copies already downloaded remain on devices.",
-    "responses": {
-     "200": {
-      "description": "Success.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Empty"
-        },
-        "example": {}
-       }
-      }
-     },
-     "400": {
-      "description": "Invalid request, missing field or failed document conversion.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "401": {
-      "description": "Session absent or expired.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "403": {
-      "description": "Account lacks learning access, or the CSRF check failed. The CSRF error page is HTML.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       },
-       "text/html": {
-        "schema": {
-         "type": "string"
-        }
-       }
-      }
-     },
-     "404": {
-      "description": "Resource or action unavailable for this account.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "413": {
-      "description": "Request exceeds the total upload limit.",
-      "content": {
-       "text/html": {
-        "schema": {
-         "type": "string"
-        }
-       }
-      }
-     }
-    },
-    "security": [
-     {
-      "Session": [],
-      "CsrfCookie": [],
-      "CsrfHeader": []
-     }
-    ],
-    "requestBody": {
-     "required": true,
-     "content": {
-      "application/json": {
-       "schema": {
+      },
+      "State": {
         "type": "object",
         "properties": {
-         "book": {
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 2147483647
-         },
-         "withdrawn": {
-          "type": "boolean"
-         }
+          "me": {
+            "$ref": "#/components/schemas/Profile"
+          },
+          "courses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Course"
+            }
+          },
+          "books": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Book"
+            }
+          },
+          "threads": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Thread"
+            }
+          }
         },
         "required": [
-         "book",
-         "withdrawn"
+          "me",
+          "courses",
+          "books",
+          "threads"
         ]
-       },
-       "example": {
-        "book": 41,
-        "withdrawn": true
-       }
-      }
-     }
-    }
-   }
-  },
-  "/api/rotate/": {
-   "post": {
-    "operationId": "rotateCode",
-    "tags": [
-     "Lecturer"
-    ],
-    "summary": "Replace the course invitation",
-    "description": "The previous invitation stops working. Enrolled students retain access. Fetch the new invitation from the dashboard.",
-    "responses": {
-     "200": {
-      "description": "Success.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Empty"
-        },
-        "example": {}
-       }
-      }
-     },
-     "400": {
-      "description": "Invalid request, missing field or failed document conversion.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "401": {
-      "description": "Session absent or expired.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "403": {
-      "description": "Account lacks learning access, or the CSRF check failed. The CSRF error page is HTML.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       },
-       "text/html": {
-        "schema": {
-         "type": "string"
-        }
-       }
-      }
-     },
-     "404": {
-      "description": "Resource or action unavailable for this account.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "413": {
-      "description": "Request exceeds the total upload limit.",
-      "content": {
-       "text/html": {
-        "schema": {
-         "type": "string"
-        }
-       }
-      }
-     }
-    },
-    "security": [
-     {
-      "Session": [],
-      "CsrfCookie": [],
-      "CsrfHeader": []
-     }
-    ],
-    "requestBody": {
-     "required": true,
-     "content": {
-      "application/json": {
-       "schema": {
+      },
+      "Section": {
         "type": "object",
         "properties": {
-         "course": {
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 2147483647
-         }
+          "heading": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 180
+          },
+          "text": {
+            "type": "string"
+          },
+          "audioParts": {
+            "type": "integer",
+            "minimum": 1
+          }
         },
         "required": [
-         "course"
+          "heading",
+          "text",
+          "audioParts"
         ]
-       },
-       "example": {
-        "course": 7
-       }
-      }
-     }
-    }
-   }
-  },
-  "/api/remove/": {
-   "post": {
-    "operationId": "removeStudent",
-    "tags": [
-     "Lecturer"
-    ],
-    "summary": "Remove a student from a course",
-    "description": "Use the account ID returned by the roster. This also rotates the course invitation. Confirm the roster and course before submitting.",
-    "responses": {
-     "200": {
-      "description": "Success.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Empty"
-        },
-        "example": {}
-       }
-      }
-     },
-     "400": {
-      "description": "Invalid request, missing field or failed document conversion.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "401": {
-      "description": "Session absent or expired.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "403": {
-      "description": "Account lacks learning access, or the CSRF check failed. The CSRF error page is HTML.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       },
-       "text/html": {
-        "schema": {
-         "type": "string"
-        }
-       }
-      }
-     },
-     "404": {
-      "description": "Resource or action unavailable for this account.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "413": {
-      "description": "Request exceeds the total upload limit.",
-      "content": {
-       "text/html": {
-        "schema": {
-         "type": "string"
-        }
-       }
-      }
-     }
-    },
-    "security": [
-     {
-      "Session": [],
-      "CsrfCookie": [],
-      "CsrfHeader": []
-     }
-    ],
-    "requestBody": {
-     "required": true,
-     "content": {
-      "application/json": {
-       "schema": {
+      },
+      "Message": {
         "type": "object",
         "properties": {
-         "course": {
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 2147483647
-         },
-         "student": {
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 2147483647
-         }
+          "id": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "mine": {
+            "type": "boolean"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 3000
+          },
+          "sent": {
+            "type": "string",
+            "format": "date-time"
+          }
         },
         "required": [
-         "course",
-         "student"
+          "id",
+          "mine",
+          "text",
+          "sent"
         ]
-       },
-       "example": {
-        "course": 7,
-        "student": 23
-       }
-      }
-     }
-    }
-   }
-  },
-  "/api/revise/": {
-   "post": {
-    "operationId": "reviseReading",
-    "tags": [
-     "Lecturer"
-    ],
-    "summary": "Correct a published reading",
-    "description": "Replace the title and text of a reading in place. Students keep their place, bookmarks and conversations. A saved place beyond the new last section moves to the last section. Limits match publish.",
-    "responses": {
-     "200": {
-      "description": "Success.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Empty"
-        },
-        "example": {}
-       }
-      }
-     },
-     "400": {
-      "description": "Invalid request, missing field or failed document conversion.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "401": {
-      "description": "Session absent or expired.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "403": {
-      "description": "Account lacks learning access, or the CSRF check failed. The CSRF error page is HTML.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       },
-       "text/html": {
-        "schema": {
-         "type": "string"
-        }
-       }
-      }
-     },
-     "404": {
-      "description": "Resource or action unavailable for this account.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "413": {
-      "description": "Request exceeds the total upload limit.",
-      "content": {
-       "text/html": {
-        "schema": {
-         "type": "string"
-        }
-       }
-      }
-     },
-     "429": {
-      "description": "Hourly limit for this action reached.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     }
-    },
-    "security": [
-     {
-      "Session": [],
-      "CsrfCookie": [],
-      "CsrfHeader": []
-     }
-    ],
-    "requestBody": {
-     "required": true,
-     "content": {
-      "application/json": {
-       "schema": {
+      },
+      "Member": {
         "type": "object",
-        "required": [
-         "book",
-         "title",
-         "body"
-        ],
         "properties": {
-         "book": {
-          "type": "integer"
-         },
-         "title": {
-          "type": "string",
-          "maxLength": 150
-         },
-         "body": {
-          "type": "string",
-          "maxLength": 120000
-         }
-        }
-       },
-       "example": {
-        "book": 41,
-        "title": "Representation",
-        "body": "# Participation\nHow can a class representative report back?"
-       }
-      }
-     }
-    }
-   }
-  },
-  "/api/export/": {
-   "get": {
-    "operationId": "exportOwnRecords",
-    "tags": [
-     "Student and lecturer"
-    ],
-    "summary": "Download your own records",
-    "description": "Returns the signed-in person's profile, courses, reading positions and the messages they wrote. Limited to six requests an hour.",
-    "responses": {
-     "200": {
-      "description": "Success.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object"
+          "id": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "name": {
+            "type": "string"
+          },
+          "user": {
+            "type": "string"
+          }
         },
-        "example": {
-         "profile": {
-          "name": "Amina Yusuf",
-          "username": "amina",
-          "role": "student",
-          "institution": "Example University"
-         },
-         "courses": [],
-         "reading": [],
-         "messages": []
-        }
-       }
+        "required": [
+          "id",
+          "name",
+          "user"
+        ]
       }
-     },
-     "401": {
-      "description": "Session absent or expired.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "403": {
-      "description": "Account lacks learning access, or the CSRF check failed. The CSRF error page is HTML.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       },
-       "text/html": {
-        "schema": {
-         "type": "string"
-        }
-       }
-      }
-     },
-     "404": {
-      "description": "Resource or action unavailable for this account.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "429": {
-      "description": "Hourly limit for this action reached.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     }
     },
-    "security": [
-     {
+    "securitySchemes": {
+      "Session": {
+        "type": "apiKey",
+        "name": "sessionid",
+        "in": "cookie",
+        "description": "Django session cookie set by successful form login. Keep cookies in the same client."
+      },
+      "CsrfCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "csrftoken",
+        "description": "HttpOnly cookie placed by the login and home pages. Retain the automatically rotated cookie."
+      },
+      "CsrfHeader": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-CSRFToken",
+        "description": "Masked token from the hidden csrfmiddlewaretoken input on the signed-in home page."
+      }
+    }
+  },
+  "security": [
+    {
       "Session": []
-     }
-    ]
-   }
-  },
-  "/api/invite/": {
-   "post": {
-    "operationId": "inviteStudent",
-    "tags": [
-     "Lecturer"
-    ],
-    "summary": "Invite a student to a course",
-    "description": "Lecturers only. Creates a single-use invitation that expires after 14 days. The link is returned once and only its hash is stored. The student creates their own account and joins the course. It is emailed when a mail server is configured and an address is given.",
-    "responses": {
-     "200": {
-      "description": "Success.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object"
-        },
-        "example": {
-         "link": "https://www.learn.newsoftplc.net/invite/EXAMPLE/",
-         "expires": "2027-01-02T12:00:00Z",
-         "emailed": false
-        }
-       }
-      }
-     },
-     "400": {
-      "description": "Invalid request, missing field or failed document conversion.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "401": {
-      "description": "Session absent or expired.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "403": {
-      "description": "Account lacks learning access, or the CSRF check failed. The CSRF error page is HTML.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       },
-       "text/html": {
-        "schema": {
-         "type": "string"
-        }
-       }
-      }
-     },
-     "404": {
-      "description": "Resource or action unavailable for this account.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "413": {
-      "description": "Request exceeds the total upload limit.",
-      "content": {
-       "text/html": {
-        "schema": {
-         "type": "string"
-        }
-       }
-      }
-     }
-    },
-    "security": [
-     {
-      "Session": [],
-      "CsrfCookie": [],
-      "CsrfHeader": []
-     }
-    ],
-    "requestBody": {
-     "required": true,
-     "content": {
-      "application/json": {
-       "schema": {
-        "type": "object",
-        "required": [
-         "course",
-         "name",
-         "email",
-         "student_id"
-        ],
-        "properties": {
-         "course": {
-          "type": "integer"
-         },
-         "name": {
-          "type": "string",
-          "maxLength": 120
-         },
-         "email": {
-          "type": "string",
-          "format": "email"
-         },
-         "student_id": {
-          "type": "string",
-          "minLength": 3,
-          "maxLength": 40,
-          "description": "Student registration number. The student must type the same number to create the account, which then waits for activation."
-         }
-        }
-       },
-       "example": {
-        "course": 7,
-        "name": "Ada Student"
-       }
-      }
-     }
     }
-   }
-  },
-  "/api/uninvite/": {
-   "post": {
-    "operationId": "cancelInvitation",
-    "tags": [
-     "Lecturer"
-    ],
-    "summary": "Cancel an unused invitation",
-    "description": "Lecturers only, for invitations to their own courses.",
-    "responses": {
-     "200": {
-      "description": "Success.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object"
-        },
-        "example": {}
-       }
-      }
-     },
-     "400": {
-      "description": "Invalid request, missing field or failed document conversion.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "401": {
-      "description": "Session absent or expired.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "403": {
-      "description": "Account lacks learning access, or the CSRF check failed. The CSRF error page is HTML.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       },
-       "text/html": {
-        "schema": {
-         "type": "string"
-        }
-       }
-      }
-     },
-     "404": {
-      "description": "Resource or action unavailable for this account.",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Error"
-        }
-       }
-      }
-     },
-     "413": {
-      "description": "Request exceeds the total upload limit.",
-      "content": {
-       "text/html": {
-        "schema": {
-         "type": "string"
-        }
-       }
-      }
-     }
-    },
-    "security": [
-     {
-      "Session": [],
-      "CsrfCookie": [],
-      "CsrfHeader": []
-     }
-    ],
-    "requestBody": {
-     "required": true,
-     "content": {
-      "application/json": {
-       "schema": {
-        "type": "object",
-        "required": [
-         "invitation"
+  ],
+  "paths": {
+    "/health/": {
+      "get": {
+        "operationId": "health",
+        "tags": [
+          "Service"
         ],
-        "properties": {
-         "invitation": {
-          "type": "integer"
-         }
-        }
-       },
-       "example": {
-        "invitation": 12
-       }
+        "summary": "Check application and database",
+        "description": "No account needed.",
+        "responses": {
+          "200": {
+            "description": "Database responded.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "OK"
+              }
+            }
+          }
+        },
+        "security": []
       }
-     }
+    },
+    "/login/": {
+      "get": {
+        "operationId": "loginForm",
+        "tags": [
+          "Session"
+        ],
+        "summary": "Get the sign-in form",
+        "description": "Store cookies and read the hidden csrfmiddlewaretoken value.",
+        "responses": {
+          "200": {
+            "description": "HTML sign-in form.",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "302": {
+            "description": "Follow the same-origin redirect. Preserve response cookies."
+          }
+        },
+        "security": []
+      },
+      "post": {
+        "operationId": "login",
+        "tags": [
+          "Session"
+        ],
+        "summary": "Sign in using an institution account",
+        "description": "Submit the form token with the matching CSRF cookie. Send a matching Origin on HTTPS. Confirm access with GET /api/state/ after sign-in.",
+        "responses": {
+          "302": {
+            "description": "Follow the same-origin redirect. Preserve response cookies."
+          },
+          "200": {
+            "description": "Sign-in form returned with errors.",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "CSRF rejection or account lockout.",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Sign-in temporarily paused.",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "CsrfCookie": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "username": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 150
+                  },
+                  "password": {
+                    "type": "string",
+                    "format": "password",
+                    "writeOnly": true
+                  },
+                  "csrfmiddlewaretoken": {
+                    "type": "string"
+                  },
+                  "next": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "username",
+                  "password",
+                  "csrfmiddlewaretoken"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/": {
+      "get": {
+        "operationId": "home",
+        "tags": [
+          "Session"
+        ],
+        "summary": "Get the signed-in application page",
+        "description": "Read the fresh hidden token here after login. Superusers go to administration.",
+        "responses": {
+          "200": {
+            "description": "Home with a masked CSRF token.",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "302": {
+            "description": "Follow the same-origin redirect. Preserve response cookies."
+          }
+        }
+      }
+    },
+    "/logout/": {
+      "post": {
+        "operationId": "logout",
+        "tags": [
+          "Session"
+        ],
+        "summary": "Sign out",
+        "description": "Use the same session and X-CSRFToken header. A normal form can send csrfmiddlewaretoken instead.",
+        "responses": {
+          "302": {
+            "description": "Follow the same-origin redirect. Preserve response cookies."
+          },
+          "403": {
+            "description": "CSRF error.",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Session": [],
+            "CsrfCookie": [],
+            "CsrfHeader": []
+          }
+        ]
+      }
+    },
+    "/password/": {
+      "get": {
+        "operationId": "passwordForm",
+        "tags": [
+          "Session"
+        ],
+        "summary": "Open the password change form",
+        "description": "Use this page within a signed-in browser.",
+        "responses": {
+          "200": {
+            "description": "Change password.",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "302": {
+            "description": "Follow the same-origin redirect. Preserve response cookies."
+          }
+        }
+      },
+      "post": {
+        "operationId": "changePassword",
+        "tags": [
+          "Session"
+        ],
+        "summary": "Submit a password change",
+        "description": "Use the masked token from the password form. Fetch the home page again after a successful change.",
+        "responses": {
+          "200": {
+            "description": "Review form errors.",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "302": {
+            "description": "Follow the same-origin redirect. Preserve response cookies."
+          },
+          "403": {
+            "description": "CSRF error.",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Session": [],
+            "CsrfCookie": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "old_password": {
+                    "type": "string",
+                    "format": "password",
+                    "writeOnly": true
+                  },
+                  "new_password1": {
+                    "type": "string",
+                    "format": "password",
+                    "writeOnly": true
+                  },
+                  "new_password2": {
+                    "type": "string",
+                    "format": "password",
+                    "writeOnly": true
+                  },
+                  "csrfmiddlewaretoken": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "old_password",
+                  "new_password1",
+                  "new_password2",
+                  "csrfmiddlewaretoken"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/text/": {
+      "get": {
+        "operationId": "textLibrary",
+        "tags": [
+          "Reading"
+        ],
+        "summary": "Text-only library",
+        "description": "Accessible HTML for a signed-in reader. No JavaScript required.",
+        "responses": {
+          "200": {
+            "description": "Text-only library",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "302": {
+            "description": "Follow the same-origin redirect. Preserve response cookies."
+          },
+          "404": {
+            "description": "Reading unavailable.",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/text/{book}/": {
+      "get": {
+        "operationId": "textBook",
+        "tags": [
+          "Reading"
+        ],
+        "summary": "Text-only reading",
+        "description": "Accessible HTML for a signed-in reader. No JavaScript required.",
+        "responses": {
+          "200": {
+            "description": "Text-only reading",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "302": {
+            "description": "Follow the same-origin redirect. Preserve response cookies."
+          },
+          "404": {
+            "description": "Reading unavailable.",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "book",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            },
+            "description": "Material ID in books[].id."
+          }
+        ]
+      }
+    },
+    "/speech/{book}/{section}/{part}/": {
+      "get": {
+        "operationId": "audio",
+        "tags": [
+          "Reading"
+        ],
+        "summary": "Play an MP3 segment",
+        "description": "Use audioParts from the corresponding section. The session must still have access to the reading.",
+        "responses": {
+          "200": {
+            "description": "English MP3 segment.",
+            "content": {
+              "audio/mpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "302": {
+            "description": "Follow the same-origin redirect. Preserve response cookies."
+          },
+          "404": {
+            "description": "Reading or segment unavailable.",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Audio generation failed."
+          }
+        },
+        "parameters": [
+          {
+            "name": "book",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            },
+            "description": "Material ID in books[].id."
+          },
+          {
+            "name": "section",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 99
+            },
+            "description": "Zero-based section index."
+          },
+          {
+            "name": "part",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "Zero-based audio segment, below audioParts."
+          }
+        ]
+      }
+    },
+    "/api/state/": {
+      "get": {
+        "operationId": "getState",
+        "tags": [
+          "Student and lecturer"
+        ],
+        "summary": "Load the learning dashboard",
+        "description": "Returns the profile, courses, readings and conversation summaries for this account. Lecturers also receive join codes for their own courses.",
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/State"
+                },
+                "example": {
+                  "me": {
+                    "name": "Amina Yusuf",
+                    "role": "student",
+                    "school": "Example University"
+                  },
+                  "courses": [
+                    {
+                      "id": 7,
+                      "code": "POL 101",
+                      "title": "Political Science",
+                      "teacher": "Dr Musa Bello"
+                    }
+                  ],
+                  "books": [
+                    {
+                      "id": 41,
+                      "course": 7,
+                      "title": "Representation",
+                      "count": 1,
+                      "section": 0,
+                      "bookmark": null,
+                      "finished": false,
+                      "withdrawn": false,
+                      "touched": null
+                    }
+                  ],
+                  "threads": []
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session absent or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account lacks learning access, or the CSRF check failed. The CSRF error page is HTML.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              },
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource or action unavailable for this account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Session": []
+          }
+        ]
+      }
+    },
+    "/api/book/{book}/": {
+      "get": {
+        "operationId": "getBook",
+        "tags": [
+          "Student and lecturer"
+        ],
+        "summary": "Read a course material",
+        "description": "Use a book ID from the dashboard. Each section includes a heading, body text and the number of MP3 segments.",
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "sections": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Section"
+                      }
+                    }
+                  },
+                  "required": [
+                    "sections"
+                  ]
+                },
+                "example": {
+                  "sections": [
+                    {
+                      "heading": "Participation",
+                      "text": "How can a class representative report back?",
+                      "audioParts": 1
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session absent or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account lacks learning access, or the CSRF check failed. The CSRF error page is HTML.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              },
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource or action unavailable for this account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "book",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            },
+            "description": "Material ID in books[].id."
+          }
+        ]
+      }
+    },
+    "/api/thread/{thread}/": {
+      "get": {
+        "operationId": "getThread",
+        "tags": [
+          "Student and lecturer"
+        ],
+        "summary": "Read a conversation",
+        "description": "Only the student and assigned lecturer can access an active thread. Fetching messages does not mark them as read.",
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "messages": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Message"
+                      }
+                    }
+                  },
+                  "required": [
+                    "messages"
+                  ]
+                },
+                "example": {
+                  "messages": [
+                    {
+                      "id": 81,
+                      "mine": true,
+                      "text": "Could you give a campus example?",
+                      "sent": "2026-12-18T09:00:00Z"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session absent or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account lacks learning access, or the CSRF check failed. The CSRF error page is HTML.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              },
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource or action unavailable for this account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "thread",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            },
+            "description": "Conversation ID in threads[].id."
+          }
+        ]
+      }
+    },
+    "/api/unread/": {
+      "get": {
+        "operationId": "unreadCount",
+        "tags": [
+          "Student and lecturer"
+        ],
+        "summary": "Count unread conversations",
+        "description": "total counts distinct conversations. latest is the newest unread message ID, or null when there are none.",
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "total": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "latest": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "minimum": 1,
+                      "maximum": 2147483647
+                    }
+                  },
+                  "required": [
+                    "total",
+                    "latest"
+                  ]
+                },
+                "example": {
+                  "total": 1,
+                  "latest": 82
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session absent or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account lacks learning access, or the CSRF check failed. The CSRF error page is HTML.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              },
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource or action unavailable for this account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Session": []
+          }
+        ]
+      }
+    },
+    "/api/reply/": {
+      "post": {
+        "operationId": "sendReply",
+        "tags": [
+          "Student and lecturer"
+        ],
+        "summary": "Reply to a conversation",
+        "description": "Provide the thread ID and up to 3,000 characters. Fetch the thread again to obtain the new message ID.",
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Empty"
+                },
+                "example": {}
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request, missing field or failed document conversion.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session absent or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account lacks learning access, or the CSRF check failed. The CSRF error page is HTML.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              },
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource or action unavailable for this account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request exceeds the total upload limit.",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Session": [],
+            "CsrfCookie": [],
+            "CsrfHeader": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "thread": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 2147483647
+                  },
+                  "message": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 3000
+                  }
+                },
+                "required": [
+                  "thread",
+                  "message"
+                ]
+              },
+              "example": {
+                "thread": 19,
+                "message": "Consider how your class representative shares meeting decisions."
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/seen/": {
+      "post": {
+        "operationId": "markSeen",
+        "tags": [
+          "Student and lecturer"
+        ],
+        "summary": "Mark incoming messages as read",
+        "description": "through is the highest message ID displayed to the reader. Only incoming messages up to and including that ID are marked.",
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Empty"
+                },
+                "example": {}
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request, missing field or failed document conversion.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session absent or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account lacks learning access, or the CSRF check failed. The CSRF error page is HTML.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              },
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource or action unavailable for this account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request exceeds the total upload limit.",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Session": [],
+            "CsrfCookie": [],
+            "CsrfHeader": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "thread": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 2147483647
+                  },
+                  "through": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 2147483647
+                  }
+                },
+                "required": [
+                  "thread",
+                  "through"
+                ]
+              },
+              "example": {
+                "thread": 19,
+                "through": 82
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/join/": {
+      "post": {
+        "operationId": "joinCourse",
+        "tags": [
+          "Student"
+        ],
+        "summary": "Join an institution course",
+        "description": "Use the 12-character invitation from the lecturer. An invitation from a different institution will fail.",
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "course": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 2147483647
+                    }
+                  },
+                  "required": [
+                    "course"
+                  ]
+                },
+                "example": {
+                  "course": 7
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request, missing field or failed document conversion.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session absent or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account lacks learning access, or the CSRF check failed. The CSRF error page is HTML.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              },
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource or action unavailable for this account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request exceeds the total upload limit.",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Session": [],
+            "CsrfCookie": [],
+            "CsrfHeader": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "minLength": 12,
+                    "maxLength": 12,
+                    "pattern": "^[0-9A-Fa-f]{12}$"
+                  }
+                },
+                "required": [
+                  "code"
+                ]
+              },
+              "example": {
+                "code": "A1B2C3D4E5F6"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/progress/": {
+      "post": {
+        "operationId": "saveProgress",
+        "tags": [
+          "Student"
+        ],
+        "summary": "Save a position or bookmark",
+        "description": "Provide book and section. Omit bookmark to keep it, or use null to clear it. The optional finished flag can be set true only on the last section.",
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Empty"
+                },
+                "example": {}
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request, missing field or failed document conversion.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session absent or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account lacks learning access, or the CSRF check failed. The CSRF error page is HTML.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              },
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource or action unavailable for this account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request exceeds the total upload limit.",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Session": [],
+            "CsrfCookie": [],
+            "CsrfHeader": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "book": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 2147483647
+                  },
+                  "section": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 99
+                  },
+                  "bookmark": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 99
+                  },
+                  "finished": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "book",
+                  "section"
+                ]
+              },
+              "example": {
+                "book": 41,
+                "section": 0,
+                "bookmark": 0,
+                "finished": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ask/": {
+      "post": {
+        "operationId": "askQuestion",
+        "tags": [
+          "Student"
+        ],
+        "summary": "Ask about a section",
+        "description": "The server selects the assigned lecturer and adds the section heading. Use up to 3,000 characters. Every successful submission creates a separate thread.",
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "thread": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 2147483647
+                    }
+                  },
+                  "required": [
+                    "thread"
+                  ]
+                },
+                "example": {
+                  "thread": 19
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request, missing field or failed document conversion.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session absent or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account lacks learning access, or the CSRF check failed. The CSRF error page is HTML.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              },
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource or action unavailable for this account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request exceeds the total upload limit.",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Session": [],
+            "CsrfCookie": [],
+            "CsrfHeader": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "book": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 2147483647
+                  },
+                  "section": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 99
+                  },
+                  "message": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 3000
+                  }
+                },
+                "required": [
+                  "book",
+                  "section",
+                  "message"
+                ]
+              },
+              "example": {
+                "book": 41,
+                "section": 0,
+                "message": "Could you give a campus example?"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/create/": {
+      "post": {
+        "operationId": "createCourse",
+        "tags": [
+          "Lecturer"
+        ],
+        "summary": "Create a course",
+        "description": "Use a course code up to 20 characters and a title up to 150. Retrieve the invitation from the dashboard.",
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "course": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 2147483647
+                    }
+                  },
+                  "required": [
+                    "course"
+                  ]
+                },
+                "example": {
+                  "course": 7
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request, missing field or failed document conversion.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session absent or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account lacks learning access, or the CSRF check failed. The CSRF error page is HTML.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              },
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource or action unavailable for this account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request exceeds the total upload limit.",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Session": [],
+            "CsrfCookie": [],
+            "CsrfHeader": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 20
+                  },
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 150
+                  }
+                },
+                "required": [
+                  "code",
+                  "title"
+                ]
+              },
+              "example": {
+                "code": "POL 101",
+                "title": "Political Science"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/roster/{course}/": {
+      "get": {
+        "operationId": "listStudents",
+        "tags": [
+          "Lecturer"
+        ],
+        "summary": "List enrolled students",
+        "description": "Use your own course ID. Each entry contains an account ID, display name and username.",
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "people": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Member"
+                      }
+                    }
+                  },
+                  "required": [
+                    "people"
+                  ]
+                },
+                "example": {
+                  "people": [
+                    {
+                      "id": 23,
+                      "name": "Amina Yusuf",
+                      "user": "amina"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session absent or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account lacks learning access, or the CSRF check failed. The CSRF error page is HTML.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              },
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource or action unavailable for this account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "course",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            },
+            "description": "Course ID in courses[].id."
+          }
+        ]
+      }
+    },
+    "/api/import/": {
+      "post": {
+        "operationId": "importDocument",
+        "tags": [
+          "Lecturer"
+        ],
+        "summary": "Extract text for review",
+        "description": "Upload one file in the multipart field file. Accepts UTF-8 TXT, DOCX and text PDFs up to 5,000,000 bytes. PDF limit is 60 pages. Correct the text and supply descriptions before publishing. Scanned pages may require OCR.",
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "text": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "text"
+                  ]
+                },
+                "example": {
+                  "text": "# Participation\nHow can a class representative report back?"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request, missing field or failed document conversion.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session absent or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account lacks learning access, or the CSRF check failed. The CSRF error page is HTML.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              },
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource or action unavailable for this account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request exceeds the total upload limit.",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Session": [],
+            "CsrfCookie": [],
+            "CsrfHeader": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                },
+                "required": [
+                  "file"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/publish/": {
+      "post": {
+        "operationId": "publishReading",
+        "tags": [
+          "Lecturer"
+        ],
+        "summary": "Publish reviewed text",
+        "description": "Begin each heading with # and a space on a separate line. Include a paragraph after each heading. Up to 100 sections, 180 characters per heading and 120,000 characters for the reading. Supply a title up to 150 characters.",
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "book": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 2147483647
+                    }
+                  },
+                  "required": [
+                    "book"
+                  ]
+                },
+                "example": {
+                  "book": 41
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request, missing field or failed document conversion.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session absent or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account lacks learning access, or the CSRF check failed. The CSRF error page is HTML.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              },
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource or action unavailable for this account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request exceeds the total upload limit.",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Session": [],
+            "CsrfCookie": [],
+            "CsrfHeader": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "course": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 2147483647
+                  },
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 150
+                  },
+                  "body": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120000
+                  }
+                },
+                "required": [
+                  "course",
+                  "title",
+                  "body"
+                ]
+              },
+              "example": {
+                "course": 7,
+                "title": "Representation",
+                "body": "# Participation\nHow can a class representative report back?"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/visibility/": {
+      "post": {
+        "operationId": "changeVisibility",
+        "tags": [
+          "Lecturer"
+        ],
+        "summary": "Withdraw or restore a reading",
+        "description": "Set withdrawn to true to hide the material and linked conversations, or false to restore them. Copies already downloaded remain on devices.",
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Empty"
+                },
+                "example": {}
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request, missing field or failed document conversion.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session absent or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account lacks learning access, or the CSRF check failed. The CSRF error page is HTML.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              },
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource or action unavailable for this account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request exceeds the total upload limit.",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Session": [],
+            "CsrfCookie": [],
+            "CsrfHeader": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "book": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 2147483647
+                  },
+                  "withdrawn": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "book",
+                  "withdrawn"
+                ]
+              },
+              "example": {
+                "book": 41,
+                "withdrawn": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/rotate/": {
+      "post": {
+        "operationId": "rotateCode",
+        "tags": [
+          "Lecturer"
+        ],
+        "summary": "Replace the course invitation",
+        "description": "The previous invitation stops working. Enrolled students retain access. Fetch the new invitation from the dashboard.",
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Empty"
+                },
+                "example": {}
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request, missing field or failed document conversion.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session absent or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account lacks learning access, or the CSRF check failed. The CSRF error page is HTML.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              },
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource or action unavailable for this account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request exceeds the total upload limit.",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Session": [],
+            "CsrfCookie": [],
+            "CsrfHeader": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "course": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 2147483647
+                  }
+                },
+                "required": [
+                  "course"
+                ]
+              },
+              "example": {
+                "course": 7
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/remove/": {
+      "post": {
+        "operationId": "removeStudent",
+        "tags": [
+          "Lecturer"
+        ],
+        "summary": "Remove a student from a course",
+        "description": "Use the account ID returned by the roster. This also rotates the course invitation. Confirm the roster and course before submitting.",
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Empty"
+                },
+                "example": {}
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request, missing field or failed document conversion.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session absent or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account lacks learning access, or the CSRF check failed. The CSRF error page is HTML.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              },
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource or action unavailable for this account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request exceeds the total upload limit.",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Session": [],
+            "CsrfCookie": [],
+            "CsrfHeader": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "course": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 2147483647
+                  },
+                  "student": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 2147483647
+                  }
+                },
+                "required": [
+                  "course",
+                  "student"
+                ]
+              },
+              "example": {
+                "course": 7,
+                "student": 23
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/revise/": {
+      "post": {
+        "operationId": "reviseReading",
+        "tags": [
+          "Lecturer"
+        ],
+        "summary": "Correct a published reading",
+        "description": "Replace the title and text of a reading in place. Students keep their place, bookmarks and conversations. A saved place beyond the new last section moves to the last section. Limits match publish.",
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Empty"
+                },
+                "example": {}
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request, missing field or failed document conversion.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session absent or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account lacks learning access, or the CSRF check failed. The CSRF error page is HTML.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              },
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource or action unavailable for this account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request exceeds the total upload limit.",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Hourly limit for this action reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Session": [],
+            "CsrfCookie": [],
+            "CsrfHeader": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "book",
+                  "title",
+                  "body"
+                ],
+                "properties": {
+                  "book": {
+                    "type": "integer"
+                  },
+                  "title": {
+                    "type": "string",
+                    "maxLength": 150
+                  },
+                  "body": {
+                    "type": "string",
+                    "maxLength": 120000
+                  }
+                }
+              },
+              "example": {
+                "book": 41,
+                "title": "Representation",
+                "body": "# Participation\nHow can a class representative report back?"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/export/": {
+      "get": {
+        "operationId": "exportOwnRecords",
+        "tags": [
+          "Student and lecturer"
+        ],
+        "summary": "Download your own records",
+        "description": "Returns the signed-in person's profile, courses, reading positions and the messages they wrote. Limited to six requests an hour.",
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "profile": {
+                    "name": "Amina Yusuf",
+                    "username": "amina",
+                    "role": "student",
+                    "institution": "Example University"
+                  },
+                  "courses": [],
+                  "reading": [],
+                  "messages": []
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session absent or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account lacks learning access, or the CSRF check failed. The CSRF error page is HTML.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              },
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource or action unavailable for this account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Hourly limit for this action reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Session": []
+          }
+        ]
+      }
+    },
+    "/api/invite/": {
+      "post": {
+        "operationId": "inviteStudent",
+        "tags": [
+          "Lecturer"
+        ],
+        "summary": "Invite a student to a course",
+        "description": "Lecturers only. Creates a single-use invitation that expires after 14 days. The link is returned once and only its hash is stored. The student creates their own account and joins the course. It is emailed when a mail server is configured and an address is given.",
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {
+                  "link": "https://www.learn.newsoftplc.net/invite/EXAMPLE/",
+                  "expires": "2027-01-02T12:00:00Z",
+                  "emailed": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request, missing field or failed document conversion.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session absent or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account lacks learning access, or the CSRF check failed. The CSRF error page is HTML.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              },
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource or action unavailable for this account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request exceeds the total upload limit.",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Session": [],
+            "CsrfCookie": [],
+            "CsrfHeader": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "course",
+                  "name",
+                  "email",
+                  "student_id"
+                ],
+                "properties": {
+                  "course": {
+                    "type": "integer"
+                  },
+                  "name": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "email": {
+                    "type": "string",
+                    "format": "email"
+                  },
+                  "student_id": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 40,
+                    "description": "Student registration number. The student must type the same number to create the account, which then waits for activation."
+                  }
+                }
+              },
+              "example": {
+                "course": 7,
+                "name": "Ada Student"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/uninvite/": {
+      "post": {
+        "operationId": "cancelInvitation",
+        "tags": [
+          "Lecturer"
+        ],
+        "summary": "Cancel an unused invitation",
+        "description": "Lecturers only, for invitations to their own courses.",
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "example": {}
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request, missing field or failed document conversion.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Session absent or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Account lacks learning access, or the CSRF check failed. The CSRF error page is HTML.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              },
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource or action unavailable for this account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request exceeds the total upload limit.",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Session": [],
+            "CsrfCookie": [],
+            "CsrfHeader": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "invitation"
+                ],
+                "properties": {
+                  "invitation": {
+                    "type": "integer"
+                  }
+                }
+              },
+              "example": {
+                "invitation": 12
+              }
+            }
+          }
+        }
+      }
     }
-   }
   }
- }
 }

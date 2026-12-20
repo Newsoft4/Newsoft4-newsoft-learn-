@@ -182,7 +182,7 @@ STORAGES = {
     "staticfiles": {"BACKEND": "whitenoise.storage.CompressedStaticFilesStorage"},
 }
 WHITENOISE_MAX_AGE = 60 * 60 * 24 * 30 if LIVE else 0
-VERSION = "2.6.0"
+VERSION = "2.7.0"
 # A password-reset link sent by email works for two hours, once.
 PASSWORD_RESET_TIMEOUT = 2 * 60 * 60
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"

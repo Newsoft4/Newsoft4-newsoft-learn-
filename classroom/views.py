@@ -688,13 +688,13 @@ def home(request):
         return render(request, "campus/welcome.html", {"tab": "welcome"})
     if request.user.is_superuser:
         return redirect("/admin/")
-    if request.user.role == "hod":
-        return redirect("/department/")
+    if request.user.desk:
+        return redirect(request.user.desk)
     return render(request, "index.html")
 
 
 def learner(u):
-    return bool(u.institution_id) and not u.is_superuser and u.role != "hod"
+    return bool(u.institution_id) and not u.is_superuser and not u.desk
 
 
 @login_required
@@ -984,6 +984,7 @@ def accept(request, token):
         else Person(
             role=invite.role,
             institution=invite.institution,
+            faculty=invite.faculty,
             department=invite.department,
         )
     )
@@ -992,7 +993,8 @@ def accept(request, token):
         instance=start,
         fixed_email=(
             invite.email
-            if invite.role in ("admin", "hod") or invite.student_id
+            if invite.role in ("admin", "hod", "dean", "institution")
+            or invite.student_id
             else ""
         ),
         student_id=invite.student_id if invite.role == "student" else "",
@@ -1011,16 +1013,31 @@ def accept(request, token):
             else:
                 person.role = locked.role
                 person.institution = locked.institution
+                person.faculty = locked.faculty or (
+                    locked.department.faculty if locked.department_id else None
+                )
                 person.department = locked.department
             person.email = form.cleaned_data["email"]
             if locked.role == "student":
                 person.student_id = locked.student_id
-                # A student invited into a course waits for the lecturer or the
-                # Head of Department to activate the account.
-                person.activated = not locked.course_id
+                person.level = locked.level
+                # A student on the Head of Department's own list is active at
+                # once: the list is the activation. A student invited by a
+                # lecturer into a course waits for the lecturer or the Head of
+                # Department to activate the account.
+                listed = bool(
+                    locked.created_by_id and locked.created_by.role == "hod"
+                )
+                person.activated = listed or not locked.course_id
+                if listed:
+                    person.activated_by = locked.created_by
+                    person.activated_at = timezone.now()
             person.save()
-            if locked.course_id and locked.role == "student":
-                locked.course.students.add(person)
+            if locked.role == "student":
+                if locked.course_id:
+                    locked.course.students.add(person)
+                for chosen in locked.courses.all():
+                    chosen.students.add(person)
             locked.used_at, locked.used_by = timezone.now(), person
             locked.save(update_fields=["used_at", "used_by"])
             audit(person, "invitation_accepted", locked.role)

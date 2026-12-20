@@ -85,9 +85,13 @@ Until `DEPLOY_HOST` and `DEPLOY_SSH_KEY` exist, the Publish workflow does nothin
 ## Who invites whom
 
 1. The installer ends by printing the **administrator invitation link for info.ntt@proton.me** (change with `ADMIN_EMAIL`). Opening it creates the administrator account with that email address. The link works once.
-2. The administrator signs in to administration at `/admin/` and adds the **Institution** and its **Departments**. Under **Invitations** the administrator invites each **Head of Department** (role, institution, department, name, email) and any further **administrators**.
-3. Each Head of Department signs in to the **Department** page and invites lecturers one at a time, or uploads the full list (name and email on each line, up to 300).
-4. Each lecturer creates courses and invites students from the Students button on the course.
+2. **Invite each institution.** The administrator signs in at `/admin/`, adds the **Institution**, and under **Invitations** creates an invitation with role **Institution administrator** for one named person there. The same can be done from the server: `python manage.py invite --role institution --institution "University of Example" --name "..." --email ...`.
+3. **The institution administrator** signs in to the **Institution** page (`/institution/`), adds each faculty, school or college, and invites its **Dean**.
+4. **Each Dean** signs in to the **Faculty** page (`/faculty/`), adds the departments and invites each **Head of Department**.
+5. **Each Head of Department** signs in to the **Department** page (`/department/`), invites lecturers one at a time or as a full list (name and email on each line, up to 300), and adds the **student list**: one student, or a CSV of up to 300 with full name, email address, registration number and level. Students on this list are active as soon as they create their account.
+6. **Each lecturer** creates courses and, in the **Class register**, ticks the students from the department list who take each course.
+
+The administrator can still add a faculty or department and invite a Dean, Head of Department, lecturer or student directly under **Invitations**, for an institution that needs help getting started. Each private link is shown once.
 
 Every invitation is a private link that works once and expires after 14 days. Only a hash is stored. Lost the first link, or locked out? On the server run:
 

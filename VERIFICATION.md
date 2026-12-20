@@ -150,3 +150,16 @@ Verified:
 Not verified:
 - Delivery of the reset email from the real server, and how long it takes to arrive. It needs the mail settings.
 - Speed on real Nigerian mobile networks, which also depends on the distance to the server and on packet loss. The measurements above are simulated, and exclude recordings, live classes and uploads, which need far more data than pages.
+
+## Release 2.7 checks (20 December 2026)
+
+Verified:
+- 89 Django tests pass on SQLite and on PostgreSQL 16. The 3 new tests follow the whole chain: an institution administrator invited from the server adds a faculty and invites a Dean; the Dean adds a department and invites its Head; the Head invites a lecturer and uploads a student list with good and bad lines; a listed student registers and is active at once; the lecturer adds students from the list by level; a listed student who registers afterwards is in the course at once. They also cover: each managing role reaching only its own page; a new link for a listed student replacing the old one and keeping chosen courses; a registration number refused when it is on a list with another email address or in another department; a lecturer of another department not seeing or adding this department's students; the new manual and its downloads.
+- In Chrome, on a phone-sized screen and at 1280 pixels wide, the Institution, Faculty and Department pages, the student list, the class register with the department list, the student's course list, the new manual and Help passed 28 page states with no automated accessibility violations, no sideways scrolling and no script errors. Students were ticked and added with the keyboard alone, and after each action the keyboard focus was on the result or the error.
+- The four manual PDFs were printed again from the pages.
+
+Not verified:
+- The earlier walkthroughs (112 page states at release 2.6) were not repeated for this release. A change to table layout in this release applies to them too.
+- The chain with real institutions, real class lists exported from a registry system, and lists larger than the 300-a-time limit.
+- Email delivery of the links. Without mail settings each link must be copied and sent by hand, which is slow for a large student list.
+- `https://www.learn.newsoftplc.net` did not open when last checked on 20 December 2026.

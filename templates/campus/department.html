@@ -2,7 +2,8 @@
 {% block title %}{{ department.name }}{% endblock %}
 {% block body %}
 <h1>{{ department.name }}</h1>
-<p>You are the Head of Department. Invite your lecturers here. Each lecturer then creates courses and invites their own students.</p>
+<p>You are the Head of Department. Invite your lecturers and keep the department’s student list here. Each lecturer creates courses and picks, from your list, the students who take each course.</p>
+<nav aria-label="On this page"><p><a href="#h-one">Lecturers</a> · <a href="#h-students">Student list</a> · <a href="#h-courses">Courses and registers</a></p></nav>
 <p class="meta">{{ user.institution }}: subscription year ends on {{ user.institution.subscription_ends|date:"j F Y" }}. {% if user.institution.auto_renew %}It renews automatically for another year.{% else %}Automatic renewal is switched off. Ask the administrator to renew before that date.{% endif %}</p>
 
 {% if made %}<section class="card" aria-labelledby="h-made" tabindex="-1" data-focus><h2 id="h-made">{{ made|length }} invitation{{ made|length|pluralize }} created</h2>
@@ -34,6 +35,33 @@
 <thead><tr><th scope="col">Lecturer</th><th scope="col">Email</th><th scope="col">Courses</th><th scope="col">Account</th></tr></thead>
 <tbody>{% for p in lecturers %}<tr><th scope="row">{{ p.label }}</th><td>{{ p.email }}</td><td>{{ p.teaches }}</td><td>{% if p.is_active %}Active{% else %}Deactivated{% endif %}</td></tr>{% endfor %}</tbody></table></div>
 {% else %}<p>No lecturer has accepted an invitation yet.</p>{% endif %}</section>
+
+{% if listed %}<section class="card" aria-labelledby="h-listed" tabindex="-1" data-focus><h2 id="h-listed">{{ listed|length }} student{{ listed|length|pluralize }} added to the list</h2>
+<p><strong>Copy the links now. They are shown once.</strong> Each student opens their own link, types the same registration number and creates the account. {% if mail %}Links were also emailed where shown.{% else %}Send each student their own link privately.{% endif %}</p>
+<div class="scroll" role="region" aria-label="New student links" tabindex="0"><table><caption class="sr">New student links</caption>
+<thead><tr><th scope="col">Student</th><th scope="col">Registration number</th><th scope="col">Private link</th>{% if mail %}<th scope="col">Emailed</th>{% endif %}</tr></thead>
+<tbody>{% for i, link, sent in listed %}<tr><th scope="row">{{ i.name }}</th><td>{{ i.student_id }}</td><td><code class="linkbox">{{ link }}</code></td>{% if mail %}<td>{% if sent %}Yes{% else %}No{% endif %}</td>{% endif %}</tr>{% endfor %}</tbody></table></div>
+<label for="copystudents">All new student links, ready to copy</label>
+<textarea id="copystudents" rows="5" readonly>{{ copy_students }}</textarea></section>{% endif %}
+{% if skipped_students %}<section class="card" aria-labelledby="h-sskip"><h2 id="h-sskip">{{ skipped_students|length }} line{{ skipped_students|length|pluralize }} skipped</h2>
+<ul>{% for number, line, why in skipped_students %}<li>Line {{ number }}: “{{ line }}”: {{ why }}.</li>{% endfor %}</ul></section>{% endif %}
+
+<section aria-labelledby="h-students"><h2 id="h-students">Student list ({{ students|length }} registered, {{ students_invited|length }} invited)</h2>
+<p>This is the department’s list of students. Every lecturer in the department sees it in their class register and adds the students who take their course. A student on this list is active as soon as the account is created: your list is the activation.</p>
+<h3 id="h-s1">Add one student</h3>
+<form method="post" class="card formcard" aria-labelledby="h-s1">{% csrf_token %}<input type="hidden" name="do" value="student">{% include 'campus/_form.html' with form=student_one %}
+<p><button class="primary">Add to the list</button></p></form>
+<h3 id="h-sm">Upload the student list</h3>
+<p>Up to 300 students at a time. Students who already have an account are skipped.</p>
+<form method="post" enctype="multipart/form-data" class="card formcard" aria-labelledby="h-sm">{% csrf_token %}<input type="hidden" name="do" value="students">{% include 'campus/_form.html' with form=student_many %}
+<p><button class="primary">Add the list</button></p></form>
+{% if students or students_invited %}<div class="scroll" role="region" aria-label="Student list table" tabindex="0"><table><caption class="sr">Students of {{ department.name }}</caption>
+<thead><tr><th scope="col">Student</th><th scope="col">Registration number</th><th scope="col">Level</th><th scope="col">Email</th><th scope="col">Status</th><th scope="col">Change</th></tr></thead>
+<tbody>{% for s in students %}<tr><th scope="row">{{ s.label }}</th><td>{{ s.student_id }}</td><td>{{ s.level|default:"Not given" }}</td><td>{{ s.email }}</td><td>{% if s.activated %}Registered, {{ s.taking }} course{{ s.taking|pluralize }}{% else %}Deactivated{% endif %}</td><td>None</td></tr>{% endfor %}
+{% for i in students_invited %}<tr><th scope="row">{{ i.name }}</th><td>{{ i.student_id }}</td><td>{{ i.level|default:"Not given" }}</td><td>{{ i.email }}</td><td>Invited, link expires {{ i.expires|date:"j F Y" }}</td><td><form method="post">{% csrf_token %}<input type="hidden" name="invitation" value="{{ i.pk }}"><button name="do" value="unlist">Take off the list<span class="sr">: {{ i.name }}</span></button></form></td></tr>{% endfor %}</tbody></table></div>
+<p><a class="btn" href="?format=students">Download the student list (CSV)</a></p>
+<p class="meta">A link that has expired or been lost: add the student again with the same registration number. The new link replaces the old one and keeps the courses lecturers chose.</p>
+{% else %}<p>No student is on the list yet.</p>{% endif %}</section>
 
 <section aria-labelledby="h-courses"><h2 id="h-courses">Courses in the department</h2>
 {% if courses %}<div class="scroll" role="region" aria-label="Courses table" tabindex="0"><table><caption class="sr">Courses in {{ department.name }}</caption>

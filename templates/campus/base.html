@@ -8,6 +8,8 @@
 {% if user.is_authenticated %}<nav class="links" aria-label="Main">
 {% if user.is_superuser %}<a href="/admin/">Administration</a>
 {% elif user.role == "hod" %}<a href="/department/" {% if tab != "display" and tab != "install" and tab != "books" and tab != "guide" and tab != "help" %}aria-current="page"{% endif %}>Department</a>
+{% elif user.role == "dean" %}<a href="/faculty/" {% if tab != "display" and tab != "install" and tab != "books" and tab != "guide" and tab != "help" %}aria-current="page"{% endif %}>Faculty</a>
+{% elif user.role == "institution" %}<a href="/institution/" {% if tab != "display" and tab != "install" and tab != "books" and tab != "guide" and tab != "help" %}aria-current="page"{% endif %}>Institution</a>
 {% else %}<a href="/">Home</a><a href="/courses/" {% if tab != "display" and tab != "install" and tab != "books" and tab != "guide" and tab != "help" %}aria-current="page"{% endif %}>Courses</a><a href="/#library">Library</a><a href="/#messages">Messages</a>{% endif %}
 <a href="/books/" {% if tab == "books" %}aria-current="page"{% endif %}>Free books</a>
 </nav>
@@ -27,7 +29,7 @@
 </ul></div></nav>{% endif %}
 <main id="main" tabindex="-1">
 {% if messages %}<div class="notices" role="status" tabindex="-1" data-focus>{% for m in messages %}<p class="notice {{ m.tags }}">{{ m }}</p>{% endfor %}</div>{% endif %}
-{% if user.is_authenticated and user.role != "hod" and not user.is_superuser %}<p class="notice" data-slow hidden>Your connection looks slow. The <a href="/text/">text-only library</a> opens faster and uses very little data, and saved <a href="/offline/">offline copies</a> need none.</p>{% endif %}
+{% if user.is_authenticated and not user.desk and not user.is_superuser %}<p class="notice" data-slow hidden>Your connection looks slow. The <a href="/text/">text-only library</a> opens faster and uses very little data, and saved <a href="/offline/">offline copies</a> need none.</p>{% endif %}
 {% block body %}{% endblock %}
 </main>
 <footer><div class="wrap footgrid"><span>Learn App{% if user.is_authenticated and user.institution %} · {{ user.institution }}{% endif %} · Powered by Newsoft</span>

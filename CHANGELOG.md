@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.7.0 · 20 December 2026: institutions, faculties, departments and the student list
+
+- **One chain of invitations.** Learn App invites each institution through one person, the institution administrator. The institution administrator adds the faculties and invites each Dean. Each Dean adds the departments and invites each Head of Department. Each Head of Department invites the lecturers and keeps the department's student list. Lecturers pick their students from that list.
+- **Institution page** (`/institution/`) and **Faculty page** (`/faculty/`): add a faculty or department, invite its Dean or Head, see waiting invitations and counts.
+- **Department student list.** The Head of Department adds one student or uploads up to 300 at a time: name, email address, registration number and level. Each student gets a private link and is active on creating the account. The list downloads as CSV.
+- **Class register.** Lecturers tick students from the department list, by level if they wish; students not yet registered join the course when they register. A lecturer can remove a student from a course, and can still invite a single student from outside the list, who waits for activation.
+- **New manual** for institution administrators, Deans and Heads of Department, on the site and as PDF and small web page. The student and lecturer manuals, the description page and the hosting guide are updated.
+- The administrator can still invite any role under Invitations, and `manage.py invite` accepts `--role institution` and `--role dean --faculty`.
+
 ## 2.6.0 · 20 December 2026: password reset by email, slow connections, downloadable manuals
 
 - **Forgotten password.** A link on the sign-in page sends a private reset link to the email address on the account. It works once, for two hours. The answer is the same for any address, requests are limited, and a reset clears a sign-in lockout. It needs the mail settings.

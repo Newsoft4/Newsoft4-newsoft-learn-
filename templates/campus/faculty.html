@@ -1,0 +1,31 @@
+{% extends 'campus/base.html' %}
+{% block title %}{{ faculty.name }}{% endblock %}
+{% block body %}
+<h1>{{ faculty.name }}</h1>
+<p>You are the Dean. Add each department in the faculty, then invite its Head of Department. Each Head of Department invites the lecturers and keeps the department’s student list.</p>
+<p class="meta">{{ user.institution }}</p>
+{% if made %}<section class="card" aria-labelledby="h-made" tabindex="-1" data-focus><h2 id="h-made">Invitation created for {{ made.0.0.name }}</h2>
+<p><strong>Copy the link now. It is shown once.</strong> {% if made.0.2 %}It was also emailed to {{ made.0.0.email }}.{% else %}Send it privately to {{ made.0.0.email }}.{% endif %} It works once and expires on {{ made.0.0.expires|date:"j F Y" }}.</p>
+<p><code class="linkbox">{{ made.0.1 }}</code></p></section>{% endif %}
+
+<section aria-labelledby="h-add"><h2 id="h-add">Step 1: add a department</h2>
+<form method="post" class="card formcard">{% csrf_token %}<input type="hidden" name="do" value="add">{% include 'campus/_form.html' with form=add %}
+<p><button class="primary">Add department</button></p></form></section>
+
+<section aria-labelledby="h-lead"><h2 id="h-lead">Step 2: invite the Head of Department</h2>
+{% if rows %}<form method="post" class="card formcard">{% csrf_token %}<input type="hidden" name="do" value="lead">{% include 'campus/_form.html' with form=lead %}
+<p><button class="primary">Create invitation</button></p></form>
+{% else %}<p>Add a department first.</p>{% endif %}</section>
+
+<section aria-labelledby="h-wait"><h2 id="h-wait">Waiting invitations</h2>
+{% if waiting %}<ul class="rows">{% for i in waiting %}<li>{{ i.name }} ({{ i.email }}), Head of {{ i.department }}, expires {{ i.expires|date:"j F Y" }}
+<form method="post">{% csrf_token %}<input type="hidden" name="do" value="cancel"><input type="hidden" name="invitation" value="{{ i.pk }}"><button>Cancel invitation<span class="sr"> for {{ i.name }}</span></button></form></li>{% endfor %}</ul>
+{% else %}<p>No invitation is waiting.</p>{% endif %}</section>
+
+<section aria-labelledby="h-list"><h2 id="h-list">Departments</h2>
+{% if rows %}<div class="scroll" role="region" aria-label="Departments table" tabindex="0"><table><caption class="sr">Departments in {{ faculty.name }}</caption>
+<thead><tr><th scope="col">Department</th><th scope="col">Head of Department</th><th scope="col">Lecturers</th><th scope="col">Students</th></tr></thead>
+<tbody>{% for r in rows %}<tr><th scope="row">{{ r.department.name }}</th><td>{% for p in r.heads %}{{ p.label }} ({{ p.email }}){% if not forloop.last %}, {% endif %}{% empty %}Not yet registered{% endfor %}</td><td>{{ r.lecturers }}</td><td>{{ r.students }}</td></tr>{% endfor %}</tbody></table></div>
+{% else %}<p>No department has been added yet.</p>{% endif %}
+<p class="meta">Course content, marks and messages stay between each lecturer and their students. <a href="/manual/administrators/">Manual for institutions, faculties and departments</a>.</p></section>
+{% endblock %}

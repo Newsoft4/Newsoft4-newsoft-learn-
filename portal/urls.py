@@ -56,6 +56,8 @@ urlpatterns = [
     path("c/<int:pk>/grades/", campus.grades),
     path("c/<int:pk>/register/", campus.class_register),
     path("department/", campus.department),
+    path("institution/", campus.institution_desk),
+    path("faculty/", campus.faculty_desk),
     path("guide/", campus.guide),
     path("offline/", campus.offline),
     path("sw.js", campus.service_worker),

@@ -17,7 +17,10 @@ A checklist for taking Learn App from installed to in use by real institutions. 
 - [ ] The first administrator link was opened by the Chairman at info.ntt@proton.me and the account created.
 - [ ] A second administrator has been invited, so that access does not depend on one person.
 - [ ] Each pilot institution is added with its correct type, and its departments are added.
-- [ ] Each Head of Department has received an invitation and signed in.
+- [ ] The institution administrator has received an invitation, signed in and added the faculties.
+- [ ] Each Dean has signed in and added the departments.
+- [ ] Each Head of Department has signed in, invited the lecturers and uploaded the student list with registration numbers and levels.
+- [ ] Each lecturer has added students to each course from the department list.
 - [ ] Each institution's subscription year and automatic renewal are set as agreed with it, and the 90-day renewal notice has been seen on the administration front page.
 - [ ] Mail settings are in place if the renewal notice should reach info.ntt@proton.me by email.
 

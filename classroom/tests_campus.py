@@ -1686,4 +1686,4 @@ class ManualDownloadTests(TestCase):
         # Hidden from strangers like the manuals themselves.
         for path in ("/manual/students/download/pdf/", "/manual/lecturers/download/web/", "/guide/download/pdf/"):
             self.assertEqual(Client().get(path).status_code, 302, path)
-        self.assertEqual(len(list((Path(settings.BASE_DIR) / "docs" / "manuals").glob("*.pdf"))), 3)
+        self.assertEqual(len(list((Path(settings.BASE_DIR) / "docs" / "manuals").glob("*.pdf"))), 4)

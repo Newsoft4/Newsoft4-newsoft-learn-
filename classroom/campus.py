@@ -32,6 +32,8 @@ from django.views.decorators.http import require_http_methods, require_POST
 
 from . import similarity
 from .models import (
+    Department,
+    Faculty,
     Announcement,
     Assignment,
     Attendance,
@@ -108,8 +110,8 @@ def member(view):
             return redirect("/admin/")
         if not u.institution_id:
             raise Http404
-        if u.role == "hod":
-            return redirect("/department/")
+        if u.desk:
+            return redirect(u.desk)
         return view(request, *args, **kwargs)
 
     return inner
@@ -1306,6 +1308,317 @@ def hod_only(view):
     return inner
 
 
+def desk_only(role):
+    """A page for one managing role: institution administrator or dean."""
+
+    def wrap(view):
+        @wraps(view)
+        @login_required
+        def inner(request, *args, **kwargs):
+            u = request.user
+            if u.is_superuser:
+                return redirect("/admin/")
+            if u.role != role or not u.institution_id:
+                raise Http404
+            if role == "dean" and not u.faculty_id:
+                raise Http404
+            return view(request, *args, **kwargs)
+
+        return inner
+
+    return wrap
+
+
+def issue(request, role, name, email, **fields):
+    """Create an invitation from the signed-in person and return it with its
+    private link and whether it was emailed."""
+    from .views import invite_link, send_invitation
+
+    invite, token = Invitation.issue(
+        role=role,
+        institution=request.user.institution,
+        name=name[:120],
+        email=email,
+        created_by=request.user,
+        **fields,
+    )
+    link = invite_link(request, token)
+    return invite, link, send_invitation(invite, link)
+
+
+def email_taken(email):
+    if Person.objects.filter(email__iexact=email).exists():
+        return "already has an account"
+    if Invitation.objects.filter(
+        email__iexact=email, used_at=None, revoked=False, expires__gt=timezone.now()
+    ).exists():
+        return "already has a waiting invitation"
+    return ""
+
+
+def open_invitations(**where):
+    return Invitation.objects.filter(
+        used_at=None, revoked=False, expires__gt=timezone.now(), **where
+    )
+
+
+class NameForm(Plain):
+    name = forms.CharField(max_length=150)
+
+
+class LeaderForm(Plain):
+    """Invite the person who leads a faculty or a department."""
+
+    unit = forms.ChoiceField()
+    name = forms.CharField(label="Full name", max_length=120)
+    email = forms.EmailField(label="Email address", max_length=254)
+
+    def __init__(self, *args, units=(), label="", **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["unit"].label = label
+        self.fields["unit"].choices = [("", "Choose")] + [
+            (str(x.pk), x.name) for x in units
+        ]
+
+
+@desk_only("institution")
+@require_http_methods(["GET", "POST"])
+def institution_desk(request):
+    """The institution administrator adds faculties and invites their Deans."""
+    u = request.user
+    school = u.institution
+    faculties = Faculty.objects.filter(institution=school)
+    add, lead, made = (
+        NameForm(prefix="add"),
+        LeaderForm(prefix="lead", units=faculties, label="Faculty"),
+        [],
+    )
+    add.fields["name"].label = "Name of the faculty, school or college"
+    if request.method == "POST":
+        do = request.POST.get("do")
+        if do == "cancel":
+            open_invitations(institution=school, role="dean").filter(
+                pk=request.POST.get("invitation") or 0
+            ).update(revoked=True)
+            messages.success(request, "Invitation cancelled.")
+            return redirect("/institution/")
+        if do == "add":
+            add = NameForm(request.POST, prefix="add")
+            add.fields["name"].label = "Name of the faculty, school or college"
+            if add.is_valid():
+                name = " ".join(add.cleaned_data["name"].split())
+                if faculties.filter(name__iexact=name).exists():
+                    add.add_error("name", "This faculty is already listed.")
+                else:
+                    Faculty.objects.create(institution=school, name=name)
+                    audit(u, "faculty_added", name)
+                    messages.success(
+                        request, "%s was added. Now invite its Dean below." % name
+                    )
+                    return redirect("/institution/")
+        elif do == "lead":
+            lead = LeaderForm(
+                request.POST, prefix="lead", units=faculties, label="Faculty"
+            )
+            if lead.is_valid() and not slow(request, "invite"):
+                d = lead.cleaned_data
+                why = email_taken(d["email"])
+                if why:
+                    lead.add_error("email", "This person %s." % why)
+                else:
+                    faculty = faculties.get(pk=d["unit"])
+                    made.append(issue(request, "dean", d["name"], d["email"], faculty=faculty))
+                    audit(u, "dean_invited", faculty.name)
+                    lead = LeaderForm(prefix="lead", units=faculties, label="Faculty")
+    rows = []
+    for f in faculties:
+        rows.append(
+            {
+                "faculty": f,
+                "deans": Person.objects.filter(faculty=f, role="dean"),
+                "departments": Department.objects.filter(faculty=f).count(),
+            }
+        )
+    people = Person.objects.filter(institution=school)
+    return render(
+        request,
+        "campus/institution.html",
+        {
+            "tab": "desk",
+            "school": school,
+            "add": add,
+            "lead": lead,
+            "made": made,
+            "rows": rows,
+            "waiting": open_invitations(institution=school, role="dean").select_related("faculty"),
+            "unassigned": Department.objects.filter(institution=school, faculty=None),
+            "counts": {
+                "faculties": faculties.count(),
+                "departments": Department.objects.filter(institution=school).count(),
+                "lecturers": people.filter(role="lecturer").count(),
+                "students": people.filter(role="student").count(),
+                "courses": Course.objects.filter(institution=school).count(),
+            },
+            "mail": bool(settings.EMAIL_HOST),
+        },
+        status=400 if (request.method == "POST" and not made) else 200,
+    )
+
+
+@desk_only("dean")
+@require_http_methods(["GET", "POST"])
+def faculty_desk(request):
+    """The Dean adds the faculty's departments and invites their Heads."""
+    u = request.user
+    faculty = u.faculty
+    departments = Department.objects.filter(faculty=faculty).order_by("name")
+    add, lead, made = (
+        NameForm(prefix="add"),
+        LeaderForm(prefix="lead", units=departments, label="Department"),
+        [],
+    )
+    add.fields["name"].label = "Name of the department"
+    if request.method == "POST":
+        do = request.POST.get("do")
+        if do == "cancel":
+            open_invitations(role="hod", department__faculty=faculty).filter(
+                pk=request.POST.get("invitation") or 0
+            ).update(revoked=True)
+            messages.success(request, "Invitation cancelled.")
+            return redirect("/faculty/")
+        if do == "add":
+            add = NameForm(request.POST, prefix="add")
+            add.fields["name"].label = "Name of the department"
+            if add.is_valid():
+                name = " ".join(add.cleaned_data["name"].split())
+                found = Department.objects.filter(
+                    institution=u.institution, name__iexact=name
+                ).first()
+                if found and found.faculty_id:
+                    add.add_error("name", "This department is already listed.")
+                else:
+                    if found:  # A department added earlier without a faculty.
+                        found.faculty = faculty
+                        found.save(update_fields=["faculty"])
+                    else:
+                        Department.objects.create(
+                            institution=u.institution, faculty=faculty, name=name
+                        )
+                    audit(u, "department_added", name)
+                    messages.success(
+                        request, "%s was added. Now invite its Head below." % name
+                    )
+                    return redirect("/faculty/")
+        elif do == "lead":
+            lead = LeaderForm(
+                request.POST, prefix="lead", units=departments, label="Department"
+            )
+            if lead.is_valid() and not slow(request, "invite"):
+                d = lead.cleaned_data
+                why = email_taken(d["email"])
+                if why:
+                    lead.add_error("email", "This person %s." % why)
+                else:
+                    dept = departments.get(pk=d["unit"])
+                    made.append(issue(request, "hod", d["name"], d["email"], department=dept))
+                    audit(u, "hod_invited", dept.name)
+                    lead = LeaderForm(prefix="lead", units=departments, label="Department")
+    rows = []
+    for d in departments:
+        rows.append(
+            {
+                "department": d,
+                "heads": Person.objects.filter(department=d, role="hod"),
+                "lecturers": Person.objects.filter(department=d, role="lecturer").count(),
+                "students": Person.objects.filter(department=d, role="student").count(),
+            }
+        )
+    return render(
+        request,
+        "campus/faculty.html",
+        {
+            "tab": "desk",
+            "faculty": faculty,
+            "add": add,
+            "lead": lead,
+            "made": made,
+            "rows": rows,
+            "waiting": open_invitations(role="hod", department__faculty=faculty).select_related("department"),
+            "mail": bool(settings.EMAIL_HOST),
+        },
+        status=400 if (request.method == "POST" and not made) else 200,
+    )
+
+
+class StudentRowForm(Plain):
+    name = forms.CharField(label="Student's full name", max_length=120)
+    email = forms.EmailField(label="Student's email address", max_length=254)
+    student_id = forms.CharField(label="Student registration number", max_length=40)
+    level = forms.CharField(
+        label="Level or year of study",
+        max_length=20,
+        required=False,
+        help_text="For example 100, 200 or ND 1. Lecturers can pick students by level.",
+    )
+
+
+class StudentListForm(BulkForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["people"].label = "List of students"
+        self.fields["people"].help_text = (
+            "One student on each line: full name, email address, registration "
+            "number, level. Separate them with commas. The level may be left out."
+        )
+        self.fields["file"].help_text = (
+            "A CSV or text file with the same four columns, saved from Excel as CSV."
+        )
+
+
+def student_problem(school, dept, email, number):
+    """Why a student cannot be put on a department's list, or an empty string."""
+    from .models import clean_id
+
+    if len(number) < 3:
+        return "no registration number"
+    if Person.objects.filter(institution=school, student_id=number).exists():
+        return "registration number %s already has an account" % number
+    if Person.objects.filter(email__iexact=email).exists():
+        return "this email address already has an account"
+    waiting = open_invitations(institution=school)
+    if waiting.filter(student_id=number).exclude(department=dept).exists():
+        return "registration number %s is already invited elsewhere" % number
+    if waiting.filter(student_id=number).exclude(email__iexact=email).exists():
+        return (
+            "registration number %s is already on the list with another email "
+            "address; take that entry off the list first" % number
+        )
+    if waiting.filter(email__iexact=email).exclude(student_id=number).exists():
+        return "this email address already has a waiting invitation"
+    return ""
+
+
+def list_student(request, dept, name, email, number, level):
+    """Put one student on the department's list: a private invitation that the
+    student completes with the same registration number."""
+    from .models import clean_id
+
+    kept = []
+    # A fresh entry for the same student replaces the earlier link and keeps
+    # the courses lecturers had already chosen for that student.
+    for old in open_invitations(department=dept, role="student", student_id=number):
+        kept += list(old.courses.all())
+        old.revoked = True
+        old.save(update_fields=["revoked"])
+    made = issue(
+        request, "student", name, email,
+        department=dept, student_id=number, level=level[:20],
+    )
+    if kept:
+        made[0].courses.set(kept)
+    return made
+
+
 def invite_lecturer(request, name, email):
     from .views import invite_link, send_invitation
 
@@ -1325,9 +1638,13 @@ def invite_lecturer(request, name, email):
 @hod_only
 @require_http_methods(["GET", "POST"])
 def department(request):
+    from .models import clean_id
+
     u = request.user
     dept = u.department
     one, many, made, skipped = InviteForm(prefix="one"), BulkForm(prefix="many"), [], []
+    student_one, student_many = StudentRowForm(prefix="s1"), StudentListForm(prefix="sm")
+    listed, skipped_students = [], []
     waiting = Invitation.objects.filter(
         department=dept,
         role="lecturer",
@@ -1349,6 +1666,67 @@ def department(request):
             waiting.filter(pk=request.POST.get("invitation")).update(revoked=True)
             messages.success(request, "Invitation cancelled.")
             return redirect("/department/")
+        if do == "unlist":
+            open_invitations(department=dept, role="student").filter(
+                pk=request.POST.get("invitation") or 0
+            ).update(revoked=True)
+            messages.success(request, "The student was taken off the list.")
+            return redirect("/department/#h-students")
+        if do == "student":
+            student_one = StudentRowForm(request.POST, prefix="s1")
+            if student_one.is_valid() and not slow(request, "invite"):
+                d = student_one.cleaned_data
+                number = clean_id(d["student_id"])
+                why = student_problem(u.institution, dept, d["email"], number)
+                if why:
+                    student_one.add_error(None, "Not added: %s." % why)
+                else:
+                    listed.append(
+                        list_student(request, dept, d["name"], d["email"], number, d["level"])
+                    )
+                    student_one = StudentRowForm(prefix="s1")
+        elif do == "students":
+            student_many = StudentListForm(request.POST, request.FILES, prefix="sm")
+            if student_many.is_valid() and not slow(request, "bulk"):
+                seen = set()
+                for number_, line in enumerate(student_many.cleaned_data["rows"], 1):
+                    line = line.strip()
+                    parts = [p.strip(" \"'") for p in re.split(r"[,;\t]", line)]
+                    parts = [p for p in parts if p]
+                    if not parts or parts[0].lower().replace(" ", "") in (
+                        "name", "fullname", "student", "studentname", "s/n", "sn",
+                    ):
+                        continue
+                    emails = [p for p in parts if "@" in p]
+                    rest = [p for p in parts if "@" not in p]
+                    email = emails[0] if emails else ""
+                    try:
+                        validate_email(email)
+                    except ValidationError:
+                        skipped_students.append((number_, line[:80], "no valid email address"))
+                        continue
+                    if len(rest) < 2:
+                        skipped_students.append(
+                            (number_, line[:80], "needs a name and a registration number")
+                        )
+                        continue
+                    name, reg = rest[0], clean_id(rest[1])
+                    level = rest[2] if len(rest) > 2 else ""
+                    why = student_problem(u.institution, dept, email, reg)
+                    if reg in seen or email.lower() in seen:
+                        skipped_students.append((number_, line[:80], "listed twice"))
+                    elif why:
+                        skipped_students.append((number_, line[:80], why))
+                    elif len(listed) >= 300:
+                        skipped_students.append(
+                            (number_, line[:80], "over the limit of 300 in one upload")
+                        )
+                    else:
+                        seen.update((reg, email.lower()))
+                        listed.append(list_student(request, dept, name, email, reg, level))
+                student_many = StudentListForm(prefix="sm")
+        if listed:
+            audit(u, "students_listed", "%s: %d" % (dept.name, len(listed)))
         if do == "one":
             one = InviteForm(request.POST, prefix="one")
             if one.is_valid() and not slow(request, "invite"):
@@ -1398,15 +1776,49 @@ def department(request):
         .annotate(teaches=Count("teaching"))
         .order_by("last_name", "first_name")
     )
+    students = (
+        Person.objects.filter(department=dept, role="student")
+        .annotate(taking=Count("enrolled"))
+        .order_by("level", "last_name", "first_name")
+    )
+    students_invited = open_invitations(department=dept, role="student").order_by(
+        "level", "name"
+    )
+    if request.GET.get("format") == "students":
+        out = io.StringIO()
+        sheet = csv.writer(out)
+        sheet.writerow(["Student", "Email", "Registration number", "Level", "Status", "Courses"])
+        for s in students:
+            sheet.writerow(
+                [s.label, s.email, s.student_id, s.level,
+                 "Registered" if s.activated else "Registered, deactivated", s.taking]
+            )
+        for i in students_invited:
+            sheet.writerow([i.name, i.email, i.student_id, i.level, "Invited, not yet registered", i.courses.count()])
+        response = HttpResponse(out.getvalue(), content_type="text/csv; charset=utf-8")
+        response["Content-Disposition"] = 'attachment; filename="student list.csv"'
+        audit(u, "student_list_downloaded", dept.name)
+        return response
     return render(
         request,
         "campus/department.html",
         {
             "department": dept,
+            "tab": "desk",
             "one": one,
             "many": many,
             "made": made,
             "skipped": skipped,
+            "student_one": student_one,
+            "student_many": student_many,
+            "listed": listed,
+            "skipped_students": skipped_students,
+            "students": students,
+            "students_invited": students_invited,
+            "copy_students": "\n".join(
+                "%s, %s, %s, %s" % (i.name, i.email, i.student_id, link)
+                for i, link, _ in listed
+            ),
             "copy": "\n".join(
                 "%s, %s, %s" % (i.name, i.email, link) for i, link, _ in made
             ),
@@ -1426,7 +1838,15 @@ def department(request):
             .order_by("code"),
             "mail": bool(settings.EMAIL_HOST),
         },
-        status=400 if (request.method == "POST" and not made and not skipped) else 200,
+        status=400
+        if (
+            request.method == "POST"
+            and not made
+            and not skipped
+            and not listed
+            and not skipped_students
+        )
+        else 200,
     )
 
 
@@ -1466,7 +1886,7 @@ def reader(view):
 
 
 def may_add_books(u):
-    return u.is_superuser or u.role in ("lecturer", "hod")
+    return u.is_superuser or u.role in ("lecturer", "hod", "dean", "institution")
 
 
 def shelf(u):
@@ -1673,7 +2093,7 @@ def help_index(request):
 
 
 def manual(request, who):
-    if who not in ("students", "lecturers"):
+    if who not in ("students", "lecturers", "administrators"):
         raise Http404
     return render(request, "campus/manual_%s.html" % who, {"tab": "help"})
 
@@ -1754,6 +2174,22 @@ def class_register(request, pk):
         raise Http404
     here = "/c/%d/register/" % c.pk
     form, made = StudentInviteForm(), None
+    # The department's student list, kept by the Head of Department. The
+    # lecturer picks from it the students who take this course.
+    home = [d for d in (c.department_id, c.lecturer.department_id) if d]
+    pool = (
+        Person.objects.filter(
+            role="student", institution_id=u.institution_id, department_id__in=home
+        )
+        .exclude(enrolled=c)
+        .order_by("level", "last_name", "first_name")
+    )
+    pool_invited = (
+        open_invitations(role="student", department_id__in=home)
+        .exclude(courses=c)
+        .exclude(course=c)
+        .order_by("level", "name")
+    )
     if request.method == "POST":
         do = request.POST.get("do")
         if do in ("activate", "deactivate"):
@@ -1773,7 +2209,35 @@ def class_register(request, pk):
                 % s.label,
             )
             return redirect(here)
+        if do == "enrol" and teaches:
+            people = pool.filter(pk__in=request.POST.getlist("student"))
+            invites = pool_invited.filter(pk__in=request.POST.getlist("invitation"))
+            count = 0
+            for s in people:
+                c.students.add(s)
+                count += 1
+            for i in invites:
+                i.courses.add(c)
+                count += 1
+            if count:
+                audit(u, "students_enrolled", "%s: %d" % (c.code, count))
+                messages.success(
+                    request,
+                    "%d student%s added to %s from the department list."
+                    % (count, "" if count == 1 else "s", c.code),
+                )
+            else:
+                messages.error(request, "Tick at least one student to add.")
+            return redirect(here)
+        if do == "remove" and teaches:
+            s = get_object_or_404(c.students, pk=request.POST.get("student"))
+            c.students.remove(s)
+            audit(u, "student_removed", "%s %s" % (c.code, s.student_id))
+            messages.success(request, "%s was removed from %s." % (s.label, c.code))
+            return redirect(here)
         if do == "cancel" and teaches:
+            for i in open_invitations(pk=request.POST.get("invitation") or 0, courses=c):
+                i.courses.remove(c)
             Invitation.objects.filter(
                 pk=request.POST.get("invitation") or 0, course=c, used_at=None
             ).update(revoked=True)
@@ -1809,9 +2273,19 @@ def class_register(request, pk):
     )
     invited = list(
         Invitation.objects.filter(
-            course=c, used_at=None, revoked=False, expires__gt=timezone.now()
-        )
+            Q(course=c) | Q(courses=c),
+            used_at=None,
+            revoked=False,
+            expires__gt=timezone.now(),
+        ).distinct()
     )
+    level = (request.GET.get("level") or "").strip()[:20]
+    levels = sorted(
+        {x for x in pool.values_list("level", flat=True) if x}
+        | {x for x in pool_invited.values_list("level", flat=True) if x}
+    )
+    if level:
+        pool, pool_invited = pool.filter(level=level), pool_invited.filter(level=level)
     if request.GET.get("format") == "csv":
         out = io.StringIO()
         sheet = csv.writer(out)
@@ -1857,6 +2331,10 @@ def class_register(request, pk):
             "waiting": sum(1 for s in students if not s.activated),
             "form": form,
             "made": made,
+            "pool": pool[:400] if teaches else [],
+            "pool_invited": pool_invited[:400] if teaches else [],
+            "levels": levels,
+            "level": level,
         },
         status=400 if form.errors else 200,
     )
@@ -1868,6 +2346,10 @@ DOWNLOADS = {
     "students": ("campus/manual_students.html", "Learn App Student Manual"),
     "lecturers": ("campus/manual_lecturers.html", "Learn App Lecturer Manual"),
     "guide": ("campus/guide.html", "Learn App Guide for Blind Users"),
+    "administrators": (
+        "campus/manual_administrators.html",
+        "Learn App Manual for Institutions Faculties and Departments",
+    ),
 }
 PAGE_STYLE = (
     "body{font:1.05rem/1.6 system-ui,Segoe UI,Roboto,Arial,sans-serif;max-width:44rem;"

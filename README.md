@@ -15,7 +15,7 @@ This is the live platform for the pilot. It contains no demonstration data.
 ## What it does
 
 - **Hidden from the general public.** A stranger sees only a sign-in form. The description page at `/`, the guide and the manuals open for signed-in people and for anyone who has opened a valid invitation link.
-- **Invitation only.** Administrators invite Heads of Department and other administrators. Heads of Department invite lecturers, one at a time or by uploading the full list. Lecturers invite students with an email address and student registration number; the lecturer or Head of Department then activates each account, and every course has a class register.
+- **Invitation only, in one chain.** The platform administrator invites each institution's administrator. The institution administrator adds faculties and invites Deans. Deans add departments and invite Heads of Department. Heads of Department invite lecturers, one at a time or as a full list, and keep the department's student list (name, email, registration number, level). Lecturers pick their students from that list for each course, and can invite a single student from outside it. There is no public registration.
 - **Readings** with read-aloud, bookmarks, a text-only version and private questions to the lecturer.
 - **Course pages**: announcements, recordings with transcripts, live classes, attendance with a private reason for absence, discussions, assignments, marking and grades.
 - **Similarity check** for students before handing in (3 checks, 2,500 words) and a similarity report for lecturers afterwards, comparing work inside Learn App.

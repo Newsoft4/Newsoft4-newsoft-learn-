@@ -1,0 +1,106 @@
+{% extends 'campus/base.html' %}
+{% block title %}Manual for institutions, faculties and departments{% endblock %}
+{% block body %}
+<p class="noprint"><a href="/help/">Help and manuals</a></p>
+<h1>Learn App: manual for institutions, faculties and departments</h1>
+<p class="noprint actions"><a class="btn primary" href="/manual/administrators/download/pdf/">Download this manual (PDF)</a> <a class="btn" href="/manual/administrators/download/web/">Download as a small web page for slow connections</a></p>
+<p class="noprint meta">Both open without internet once downloaded. The web page version is much smaller and reads well with a screen reader.</p>
+<p>This manual is for the three people who set Learn App up inside an institution: the institution administrator, the Dean of each faculty and the Head of each department. Lecturers and students have their own manuals.</p>
+<nav aria-label="Contents"><ol class="contents">
+<li><a href="#a1">How people come into Learn App</a></li><li><a href="#a2">Your account and signing in</a></li><li><a href="#a3">Institution administrator: faculties and Deans</a></li><li><a href="#a4">Dean: departments and Heads of Department</a></li><li><a href="#a5">Head of Department: lecturers</a></li><li><a href="#a6">Head of Department: the student list</a></li><li><a href="#a7">What lecturers do next</a></li><li><a href="#a8">Class registers, activating and deactivating</a></li><li><a href="#a9">The yearly subscription</a></li><li><a href="#a10">What each person can see</a></li><li><a href="#a11">Problems and answers</a></li>
+</ol></nav>
+
+<section aria-labelledby="a1"><h2 id="a1">1. How people come into Learn App</h2>
+<p>Learn App is private. Nobody can register without an invitation, and each person is invited by the person one step above.</p>
+<ol>
+<li><strong>Learn App</strong> invites each university, polytechnic, college of education or other institution. The invitation goes to one person, the <strong>institution administrator</strong>, usually in the Registry, the ICT unit or the disability support unit.</li>
+<li>The <strong>institution administrator</strong> adds the faculties (or schools, or colleges) and invites the <strong>Dean</strong> of each.</li>
+<li>Each <strong>Dean</strong> adds the departments of the faculty and invites each <strong>Head of Department</strong>.</li>
+<li>Each <strong>Head of Department</strong> invites the lecturers and adds the department’s <strong>student list</strong>.</li>
+<li>Each <strong>lecturer</strong> creates courses, picks from the student list the students who take each course, and publishes readings, recordings, live classes and assignments.</li>
+<li>Each <strong>student</strong> opens a private link, types the registration number and creates an account.</li>
+</ol>
+<p>Every invitation is a private link for one person. It works once and expires after 14 days. If a mail server is set, the link is also emailed; otherwise copy it and send it privately. A link is shown once, so copy it before leaving the page.</p></section>
+
+<section aria-labelledby="a2"><h2 id="a2">2. Your account and signing in</h2>
+<ol>
+<li>Open the invitation link you were sent. The page says which institution, faculty or department it is for.</li>
+<li>Type your first name, last name and a username. Your email address is already filled in.</li>
+<li>Choose a password of at least 12 characters and select <strong>Create my account</strong>.</li>
+<li>Afterwards open {{ ADDRESS }} and sign in with your email address or username.</li>
+</ol>
+<p>If you forget your password, select <strong>Forgotten your password?</strong> on the sign-in page. A link goes to your email address; it works once, for two hours. Always sign out on a shared computer. <strong>Accessibility</strong> at the top of every page changes text size, contrast and spacing.</p></section>
+
+<section aria-labelledby="a3"><h2 id="a3">3. Institution administrator: faculties and Deans</h2>
+<p>When you sign in you are on the <strong>Institution</strong> page.</p>
+<ol>
+<li>Under <strong>Step 1: add a faculty</strong>, type the name of a faculty, school or college and select <strong>Add faculty</strong>. Repeat for each one.</li>
+<li>Under <strong>Step 2: invite the Dean</strong>, choose the faculty, type the Dean’s full name and email address and select <strong>Create invitation</strong>.</li>
+<li>Copy the link shown and send it to the Dean privately.</li>
+</ol>
+<p><strong>Waiting invitations</strong> lists the links not yet used; <strong>Cancel invitation</strong> stops one. The <strong>Faculties</strong> table shows each faculty, its Dean and how many departments it has. The figures at the top count faculties, departments, lecturers, students and courses.</p>
+<p>An institution without faculties, such as a small college, adds one entry with the institution’s own name and invites the Provost, Rector or Director of Academic Affairs as its Dean.</p></section>
+
+<section aria-labelledby="a4"><h2 id="a4">4. Dean: departments and Heads of Department</h2>
+<p>When you sign in you are on the <strong>Faculty</strong> page.</p>
+<ol>
+<li>Under <strong>Step 1: add a department</strong>, type the name and select <strong>Add department</strong>. Repeat for each department.</li>
+<li>Under <strong>Step 2: invite the Head of Department</strong>, choose the department, type the name and email address and select <strong>Create invitation</strong>.</li>
+<li>Copy the link and send it to the Head of Department privately.</li>
+</ol>
+<p>The <strong>Departments</strong> table shows each department, its Head, and the number of lecturers and students.</p></section>
+
+<section aria-labelledby="a5"><h2 id="a5">5. Head of Department: lecturers</h2>
+<p>When you sign in you are on the <strong>Department</strong> page.</p>
+<ul>
+<li><strong>Invite one lecturer:</strong> type the name and email address and select <strong>Create invitation</strong>.</li>
+<li><strong>Upload the full list of lecturers:</strong> type or upload up to 300 lines, each with a full name, a comma and an email address. People who already have an account or a waiting invitation are skipped, and the page says why.</li>
+</ul>
+<p><strong>Lecturers in the department</strong> shows who has registered and how many courses each teaches.</p></section>
+
+<section aria-labelledby="a6"><h2 id="a6">6. Head of Department: the student list</h2>
+<p>The student list is the department’s own record of its students. Every lecturer in the department sees it and picks from it. A student on your list is <strong>active as soon as the account is created</strong>: your list is the activation.</p>
+<h3>Add one student</h3>
+<p>Type the full name, email address, <strong>registration number</strong> (matriculation number) and, if you wish, the level, such as 100 or ND 1. Select <strong>Add to the list</strong>.</p>
+<h3>Upload the list</h3>
+<p>Prepare a file with one student on each line, in this order, separated by commas:</p>
+<p><code>Full name, Email address, Registration number, Level</code></p>
+<p>In Excel, put these in four columns and use <strong>Save as, CSV</strong>. A first line of column titles is ignored. Upload up to 300 students at a time; upload again for more. Lines without a valid email address or a registration number, and students who already have an account, are skipped, and the page lists each with the reason.</p>
+<h3>Send the links</h3>
+<p>After adding, the page shows each student’s private link once, with a box holding them all ready to copy. If a mail server is set, each student is emailed. The student opens the link and must type the <strong>same registration number</strong>. The registration number must be unique in the institution.</p>
+<h3>Keep the list right</h3>
+<ul>
+<li><strong>Take off the list</strong> removes a student who has not yet registered.</li>
+<li>For a lost or expired link, add the student again with the same registration number. The new link replaces the old one and keeps the courses lecturers already chose.</li>
+<li><strong>Download the student list (CSV)</strong> gives a file that opens in Excel.</li>
+</ul></section>
+
+<section aria-labelledby="a7"><h2 id="a7">7. What lecturers do next</h2>
+<p>Each lecturer creates a course, opens its <strong>Class register</strong> and, under <strong>Add students from the department list</strong>, ticks the students who take that course. The list can be shown one level at a time. Students who have not yet registered join the course as soon as they do. The lecturer then publishes readings, recordings, live classes, discussions and assignments. A lecturer can still invite a single student from another department; that student waits for activation.</p></section>
+
+<section aria-labelledby="a8"><h2 id="a8">8. Class registers, activating and deactivating</h2>
+<p>On the Department page, <strong>Courses in the department</strong> lists each course with its lecturer, the number of students and how many wait for activation. <strong>Open the register</strong> shows every student in that course with registration number, email address and status. There the Head of Department can <strong>Activate</strong> a waiting student or <strong>Deactivate</strong> a student. A deactivated student keeps every record but cannot use Learn App until activated again.</p></section>
+
+<section aria-labelledby="a9"><h2 id="a9">9. The yearly subscription</h2>
+<p>Each institution has a subscription year, shown on the Institution and Department pages. It renews automatically unless renewal has been switched off. If the year ends with renewal off, access is paused for everyone in the institution and nothing is deleted; it returns as soon as the year is renewed. Write to <a href="mailto:{{ CONTACT.email }}">{{ CONTACT.email }}</a>.</p></section>
+
+<section aria-labelledby="a10"><h2 id="a10">10. What each person can see</h2>
+<ul>
+<li><strong>Institution administrator:</strong> faculties, Deans and the counts for the institution.</li>
+<li><strong>Dean:</strong> the departments of the faculty, their Heads and counts of lecturers and students.</li>
+<li><strong>Head of Department:</strong> the department’s lecturers, student list, course names and class registers.</li>
+<li><strong>Lecturer:</strong> their own courses, and the department student list in order to pick a class.</li>
+</ul>
+<p>Course content, marks, messages between a student and a lecturer, and a student’s reason for absence stay between the lecturer and the student. Nobody above the lecturer sees them. Treat names, email addresses and registration numbers as personal data under the Nigeria Data Protection Act 2023: send links privately and keep downloaded lists safe.</p></section>
+
+<section aria-labelledby="a11"><h2 id="a11">11. Problems and answers</h2>
+<dl>
+<dt>An invitation link does not work.</dt><dd>It was used, cancelled or is more than 14 days old. Create a new one.</dd>
+<dt>It says the person already has an account or a waiting invitation.</dt><dd>One email address has one account. Cancel the waiting invitation first, or ask the person to sign in with the existing account.</dd>
+<dt>A student says the registration number is refused.</dt><dd>The number typed is not the one on your list. Check the list, then add the student again with the right number.</dd>
+<dt>A department was added before faculties existed.</dt><dd>The Dean adds it again under exactly the same name; it moves into the faculty with its people.</dd>
+<dt>A Dean or Head of Department has changed.</dt><dd>Invite the new person. Write to {{ CONTACT.email }} to close the former person’s account.</dd>
+<dt>No email arrives.</dt><dd>Copy the link from the page and send it yourself. Email needs a mail server, which the platform administrator sets.</dd>
+<dt>Something else.</dt><dd>Write to <a href="mailto:{{ CONTACT.email }}">{{ CONTACT.email }}</a>. Say which page you were on.</dd>
+</dl></section>
+{% endblock %}

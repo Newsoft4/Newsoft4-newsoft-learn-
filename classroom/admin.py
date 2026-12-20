@@ -7,6 +7,7 @@ from django.utils.html import format_html
 from .models import (
     AuditEvent,
     Department,
+    Faculty,
     Course,
     Institution,
     Invitation,
@@ -76,7 +77,7 @@ class Accounts(UserAdmin):
     fieldsets = UserAdmin.fieldsets + (
         (
             "Learning access",
-            {"fields": ("institution", "department", "role", "student_id", "activated", "must_change")},
+            {"fields": ("institution", "faculty", "department", "role", "student_id", "level", "activated", "must_change")},
         ),
     )
     add_fieldsets = UserAdmin.add_fieldsets + (
@@ -151,7 +152,7 @@ class Invitations(admin.ModelAdmin):
 
     list_display = ["__str__", "role", "institution", "course", "state", "expires"]
     list_filter = ["role", "institution"]
-    fields = ["role", "institution", "department", "course", "name", "email", "student_id"]
+    fields = ["role", "institution", "faculty", "department", "course", "name", "email", "student_id", "level"]
     actions = ["cancel"]
 
     def has_change_permission(self, request, obj=None):
@@ -163,7 +164,9 @@ class Invitations(admin.ModelAdmin):
         invite, token = Invitation.issue(
             role=obj.role,
             institution=obj.institution,
+            faculty=obj.faculty,
             department=obj.department,
+            level=obj.level if obj.role == "student" else "",
             course=obj.course,
             name=obj.name,
             email=obj.email,
@@ -190,10 +193,19 @@ class Invitations(admin.ModelAdmin):
         queryset.filter(used_at=None).update(revoked=True)
 
 
-@admin.register(Department)
-class Departments(admin.ModelAdmin):
-    """Add a department, then invite its Head of Department under Invitations."""
+@admin.register(Faculty)
+class Faculties(admin.ModelAdmin):
+    """Usually added by the institution's own administrator."""
 
     list_display = ["name", "institution"]
+    list_filter = ["institution"]
+    search_fields = ["name"]
+
+
+@admin.register(Department)
+class Departments(admin.ModelAdmin):
+    """Usually added by the Dean. Invite its Head under Invitations."""
+
+    list_display = ["name", "faculty", "institution"]
     list_filter = ["institution"]
     search_fields = ["name"]

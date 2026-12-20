@@ -5,7 +5,7 @@
 <h1>Learn App: user manual for lecturers</h1>
 <p>This manual explains every part of Learn App that a lecturer uses. Learn App is built first for blind and low-vision students, so what you publish must be readable by a screen reader. Section 4 explains how.</p>
 <nav aria-label="Contents"><ol class="contents">
-<li><a href="#l1">Create your account and sign in</a></li><li><a href="#l2">Create a course</a></li><li><a href="#l3">Bring students into the course</a></li><li><a href="#l4">Publish a reading</a></li><li><a href="#l5">Answer students’ questions</a></li><li><a href="#l6">Course tools</a></li><li><a href="#l7">Announcements</a></li><li><a href="#l8">Recordings</a></li><li><a href="#l9">Live classes</a></li><li><a href="#l10">Attendance and reasons for absence</a></li><li><a href="#l11">Discussions</a></li><li><a href="#l12">Assignments and marking</a></li><li><a href="#l13">Grades</a></li><li><a href="#l14">Free books</a></li><li><a href="#l15">Teaching blind and low-vision students well</a></li><li><a href="#l16">Privacy and your responsibilities</a></li><li><a href="#l17">Problems and answers</a></li>
+<li><a href="#l1">Create your account and sign in</a></li><li><a href="#l2">Create a course</a></li><li><a href="#l3">Bring students into the course</a></li><li><a href="#l4">Publish a reading</a></li><li><a href="#l5">Answer students’ questions</a></li><li><a href="#l6">Course tools</a></li><li><a href="#l7">Announcements</a></li><li><a href="#l8">Recordings</a></li><li><a href="#l9">Live classes</a></li><li><a href="#l10">Attendance and reasons for absence</a></li><li><a href="#l11">Discussions</a></li><li><a href="#l12">Assignments, marking and the similarity report</a></li><li><a href="#l13">Grades</a></li><li><a href="#l14">Free books</a></li><li><a href="#l15">Teaching blind and low-vision students well</a></li><li><a href="#l16">Privacy and your responsibilities</a></li><li><a href="#l17">Problems and answers</a></li>
 </ol></nav>
 
 <section aria-labelledby="l1"><h2 id="l1">1. Create your account and sign in</h2>
@@ -65,6 +65,7 @@
 <li>Write the <strong>transcript or full description</strong>. It is required. Write what is said, and describe what is shown and not said.</li>
 <li>If you have a captions file (WebVTT, ending .vtt), attach it to an uploaded video.</li>
 </ol>
+<p>Students can save an uploaded recording, and any reading, for use without internet. The copy stays inside Learn App on their device for 365 days and is then removed automatically. A recording that is only a link to another site cannot be saved, so upload the file where you can.</p>
 <p>Open a recording to hide it from students or show it again. Audio is much smaller than video; where the picture adds nothing, upload audio.</p></section>
 
 <section aria-labelledby="l9"><h2 id="l9">9. Live classes</h2>
@@ -87,13 +88,20 @@
 <section aria-labelledby="l11"><h2 id="l11">11. Discussions</h2>
 <p>You and your students can start topics and reply. Inside a topic, <strong>Lecturer tools</strong> let you pin it to the top, close it to new replies, reopen it or remove the whole topic. You can remove a single reply; students then see that a reply was removed.</p></section>
 
-<section aria-labelledby="l12"><h2 id="l12">12. Assignments and marking</h2>
+<section aria-labelledby="l12"><h2 id="l12">12. Assignments, marking and the similarity report</h2>
 <ol>
 <li>Open Assignments and set a new assignment: title, instructions, due date and time, and the marks available.</li>
 <li>Students hand in typed text or a file: a document, a braille file or an audio recording.</li>
 <li>Open the assignment to see each student’s work under <strong>Students’ work</strong>. Work handed in after the due time is labelled late.</li>
 <li>Type the mark and your feedback, and select <strong>Save mark</strong>. Once marked, the student can no longer change the work and sees the mark and feedback at once.</li>
-</ol></section>
+</ol>
+<h3>Similarity check</h3>
+<ul>
+<li><strong>Before handing in (students).</strong> When you set an assignment, the box “Let students check their answer for similarity before handing in” is ticked. Each student may then check an answer of up to 2,500 words, 3 times for that assignment. On the assignment page, <strong>Switch off the check for students</strong> turns it off, and the same button turns it on again.</li>
+<li><strong>After handing in (you).</strong> Select <strong>Open the similarity report</strong>. It compares every handed-in answer with every other answer to the assignment and with your course readings. Typed answers and attached Word, PDF and text files are read. The report gives each student a percentage, the closest match, the matching passages, and how many of their own checks they used. You can open it as often as you wish.</li>
+<li><strong>What it cannot do.</strong> It does not search the internet, published books or other courses. Audio, braille, image and scanned files cannot be read. A low figure does not prove originality, and a high figure is a reason to read closely, not a finding: quotations and shared sources also match. The decision is yours under your institution’s rules.</li>
+<li>Students see only their own matching words. They are never shown another student’s name or work.</li>
+</ul></section>
 
 <section aria-labelledby="l13"><h2 id="l13">13. Grades</h2>
 <p><strong>Grades</strong> shows a table of every student and every assignment, with totals. “To mark” means work is waiting for you. <strong>Download grades (CSV)</strong> gives a file that opens in Excel. Each student sees only their own marks.</p></section>
@@ -128,6 +136,7 @@
 <dt>My recording will not upload.</dt><dd>It is over 300 MB or the connection dropped. Upload audio only, or put the video on another site and give the link.</dd>
 <dt>A student could not join a live class.</dt><dd>Check the time, and that the student selected Join the live class first. You can mark the student present afterwards.</dd>
 <dt>I marked the wrong mark.</dt><dd>Open the assignment, correct the mark and save again.</dd>
+<dt>My page says Access paused.</dt><dd>Your institution’s yearly subscription has ended with renewal switched off. Nothing is deleted. Ask your Head of Department; the administrator can renew it at once.</dd>
 <dt>Something else.</dt><dd>Ask your Head of Department, or write to <a href="mailto:{{ CONTACT.email }}">{{ CONTACT.email }}</a>.</dd>
 </dl></section>
 {% endblock %}

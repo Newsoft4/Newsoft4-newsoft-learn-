@@ -3,6 +3,7 @@
 {% block body %}
 <h1>{{ department.name }}</h1>
 <p>You are the Head of Department. Invite your lecturers here. Each lecturer then creates courses and invites their own students.</p>
+<p class="meta">{{ user.institution }}: subscription year ends on {{ user.institution.subscription_ends|date:"j F Y" }}. {% if user.institution.auto_renew %}It renews automatically for another year.{% else %}Automatic renewal is switched off. Ask the administrator to renew before that date.{% endif %}</p>
 
 {% if made %}<section class="card" aria-labelledby="h-made" tabindex="-1" data-focus><h2 id="h-made">{{ made|length }} invitation{{ made|length|pluralize }} created</h2>
 <p><strong>Copy the links now. They are shown once.</strong> Each link works once and expires after 14 days. {% if mail %}Invitations were also emailed where shown.{% else %}Send each lecturer their own link privately.{% endif %}</p>

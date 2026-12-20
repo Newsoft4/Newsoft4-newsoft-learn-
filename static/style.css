@@ -1810,3 +1810,35 @@ nav[aria-label="In this guide"] ul {
     flex-wrap: wrap;
   }
 }
+
+/* Release 2.4: similarity check and offline copies */
+.simcheck {
+  margin-top: 1.4rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--line);
+}
+.simcheck h3 {
+  margin-top: 0;
+}
+.result {
+  border-left: 6px solid var(--main);
+}
+.result q,
+.post q {
+  font-style: italic;
+}
+.campus main h4 {
+  font-size: 1rem;
+  margin: 0.9rem 0 0.3rem;
+}
+
+.offline-open:not(:empty) {
+  border-top: 1px solid var(--line);
+  padding-top: 0.8rem;
+}
+.offline-open :is(audio, video) {
+  width: 100%;
+}
+[data-offline] {
+  margin-top: 0.4rem;
+}

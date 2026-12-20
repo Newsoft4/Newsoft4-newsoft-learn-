@@ -107,3 +107,15 @@ Still not verified, and needed before students are invited:
 - Use by blind and low-vision students with their own screen readers, including the guide and manuals.
 - A real live class with several people; email delivery of invitations; video playback on iPhone; large uploads on slow connections.
 - How well the ten outside book collections work with a screen reader.
+
+## Release 2.4 checks (20 December 2026)
+
+Verified:
+- 71 Django tests pass on SQLite and on PostgreSQL 16. The 13 new tests cover: the comparison itself; the student's 3-check and 2,500-word limits, that a refused check is not counted, and that a classmate is never named; the lecturer's on and off switch and report; reading of attached documents; a new institution's 365-day year, automatic renewal, pausing with renewal off, the last day, and invitations to a paused institution; the administrator's renewal action; the 90-day list in administration and the single email to info.ntt@proton.me; the public Offline page and service worker holding no personal data; save buttons and access to reading data.
+- A Chrome walkthrough covered 16 new page states with no automated accessibility violations. In it a student checked an answer on a phone and saw the matches without the classmate's name; the lecturer opened the report and switched the student check off; a paused institution's student saw Access paused; and, with the real content security policy, a recording and a reading were saved, the browser was taken offline, the Offline page opened in place of a course page, the reading displayed and the recording played at its correct length. A copy whose saved date was moved back 366 days was removed on the next visit.
+- The three earlier walkthroughs (44, 19 and 16 page states) were repeated and passed.
+
+Not verified:
+- Offline copies on a real Android phone and a real iPhone. Browsers may clear a site's stored data when the device is short of space, and Safari may clear it for a site that is not installed to the home screen and has not been used for some days. Large videos were not tried.
+- The similarity check on real coursework. It compares exact wording in runs of five words, so paraphrased or translated copying is not found, and it knows nothing outside Learn App.
+- The daily renewal email from the real server, which needs the mail settings.

@@ -42,7 +42,7 @@ class Headers:
         if not request.path.startswith("/admin/"):
             response["Content-Security-Policy"] = (
                 "default-src 'self'; style-src 'self'; script-src 'self'; "
-                "img-src 'self' data:; media-src 'self'; object-src 'none'; "
+                "img-src 'self' data:; media-src 'self' blob:; object-src 'none'; "
                 "base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
                 + ("; frame-src https://%s" % settings.LIVE_SERVER if room else "")
             )
@@ -66,7 +66,7 @@ class OneAddress:
 class FirstPassword:
     """Hold an account on the password page until its issued password is replaced."""
 
-    open_paths = ("/password/", "/logout/", "/privacy/", "/guide/", "/help/", "/manual/", "/health/", "/static/")
+    open_paths = ("/password/", "/logout/", "/privacy/", "/guide/", "/help/", "/manual/", "/offline/", "/sw.js", "/health/", "/static/")
 
     def __init__(self, get_response):
         self.get_response = get_response
@@ -86,10 +86,59 @@ class FirstPassword:
         return self.get_response(request)
 
 
+class Subscription:
+    """Pause an institution whose subscription year has ended with automatic
+    renewal switched off. Records are kept; public pages stay open."""
+
+    open_paths = (
+        "/logout/", "/privacy/", "/guide/", "/help/", "/manual/", "/install/",
+        "/offline/", "/sw.js", "/health/", "/static/", "/admin/",
+    )
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        u = request.user
+        if (
+            u.is_authenticated
+            and not u.is_superuser
+            and u.institution_id
+            and not request.path.startswith(self.open_paths)
+            and not u.institution.current()
+        ):
+            text = (
+                "The subscription for %s ended on %s. Your records are kept. "
+                "Ask your institution to renew, or write to %s."
+                % (
+                    u.institution,
+                    u.institution.subscription_ends.strftime("%-d %B %Y"),
+                    settings.CONTACT["email"],
+                )
+            )
+            if request.path.startswith(("/api/", "/speech/")):
+                return JsonResponse({"error": text}, status=403)
+            from django.shortcuts import render
+
+            return render(request, "paused.html", {"text": text}, status=403)
+        return self.get_response(request)
+
+
 def site(request):
     return {
         "DEMO": settings.DEMO,
         "CONTACT": settings.CONTACT,
         "LIVE_SERVER": settings.LIVE_SERVER,
         "ADDRESS": settings.SITE_HOST or request.get_host(),
+        "RENEWALS": _renewals(request),
+        "ADMIN_EMAIL_SHOWN": settings.ADMIN_EMAIL,
     }
+
+
+def _renewals(request):
+    """On the administration front page: subscriptions ending within 90 days."""
+    if request.path != "/admin/" or not getattr(request.user, "is_superuser", False):
+        return []
+    from classroom.models import Institution
+
+    return list(Institution.ending_soon())

@@ -30,6 +30,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods, require_POST
 
+from . import similarity
 from .models import (
     Announcement,
     Assignment,
@@ -40,6 +41,7 @@ from .models import (
     Person,
     Post,
     Resource,
+    SimilarityCheck,
     Submission,
     Topic,
     Video,
@@ -342,7 +344,15 @@ class AssignmentForm(When):
     points = forms.IntegerField(
         label="Marks available", min_value=1, max_value=1000, initial=100
     )
-    field_order = ["title", "instructions", "date", "time", "points"]
+    student_check = forms.BooleanField(
+        label=(
+            "Let students check their answer for similarity before handing in "
+            "(up to 3 checks each, 2,500 words a check)"
+        ),
+        required=False,
+        initial=True,
+    )
+    field_order = ["title", "instructions", "date", "time", "points", "student_check"]
 
     def clean(self):
         data = super().clean()
@@ -945,6 +955,7 @@ def assignment_new(request, pk):
             instructions=d["instructions"],
             due=d["due"],
             points=d["points"],
+            student_check=d["student_check"],
         )
         audit(request.user, "assignment_set", c.code)
         messages.success(request, "Assignment set.")
@@ -971,6 +982,17 @@ def assignment(request, pk, item):
     here = "/c/%d/assignments/%d/" % (c.pk, a.pk)
     if teaches:
         open_form = None
+        if request.method == "POST" and request.POST.get("do") == "student_check":
+            a.student_check = not a.student_check
+            a.save(update_fields=["student_check"])
+            audit(u, "similarity_on" if a.student_check else "similarity_off", c.code)
+            messages.success(
+                request,
+                "Students can now check their answers for similarity."
+                if a.student_check
+                else "The similarity check is now switched off for students.",
+            )
+            return redirect(here)
         if request.method == "POST":
             s = get_object_or_404(
                 Submission, pk=request.POST.get("submission"), assignment=a
@@ -1006,7 +1028,14 @@ def assignment(request, pk, item):
         return render(
             request,
             "campus/marking.html",
-            dict(course=c, tab="assignments", teaches=True, work=a, rows=rows),
+            dict(
+                course=c,
+                tab="assignments",
+                teaches=True,
+                work=a,
+                rows=rows,
+                handed=len(handed),
+            ),
             status=200 if open_form is None else 400,
         )
     s = Submission.objects.filter(assignment=a, student=u).first()
@@ -1017,7 +1046,39 @@ def assignment(request, pk, item):
         has_file=bool(s and s.file),
         initial={"text": s.text if s else ""},
     )
-    if request.method == "POST":
+    used = SimilarityCheck.objects.filter(assignment=a, student=u).count()
+    left = max(similarity.STUDENT_CHECKS - used, 0)
+    report = problem = None
+    if request.method == "POST" and request.POST.get("do") == "check" and not locked:
+        text = (request.POST.get("text") or "")[:30000]
+        size = similarity.count(text)
+        if not a.student_check:
+            problem = "Your lecturer has switched off the similarity check for this assignment."
+        elif not left:
+            problem = "You have used all %d similarity checks for this assignment." % similarity.STUDENT_CHECKS
+        elif size < similarity.SHORTEST:
+            problem = "Type at least %d words in Your answer, then check again. This did not use a check." % similarity.SHORTEST
+        elif size > similarity.STUDENT_WORDS:
+            problem = (
+                "The check takes up to 2,500 words and your answer has %d. Check a "
+                "shorter part of it. This did not use a check." % size
+            )
+        elif not slow(request, "submit"):
+            report = similarity_library(a, c).compare(text, skip={("work", u.pk)})
+            # Students see where their own wording matches, never whose work it matches.
+            for source in report["sources"]:
+                if source["key"][0] == "work":
+                    source["label"] = "Another student’s answer to this assignment"
+            report["level"] = similarity.level(report["percent"])
+            SimilarityCheck.objects.create(
+                assignment=a, student=u, words=size, percent=report["percent"]
+            )
+            left -= 1
+            audit(u, "similarity_checked", c.code)
+        form = SubmissionForm(
+            initial={"text": text}, has_file=bool(s and s.file)
+        )
+    elif request.method == "POST":
         if locked:
             messages.error(
                 request, "This work has been marked and can no longer be changed."
@@ -1034,6 +1095,7 @@ def assignment(request, pk, item):
                         s.file.delete(save=False)
                     s.file = d["file"]
                     s.filename = re.sub(r"[^\w. -]", "", d["file"].name)[-120:]
+                    s.extracted = text_of(d["file"])
                 s.save()
             audit(u, "work_submitted", c.code)
             messages.success(request, "Your work was submitted.")
@@ -1048,6 +1110,85 @@ def assignment(request, pk, item):
         mine=s,
         form=form,
         locked=locked,
+        report=report,
+        problem=problem,
+        checks_left=left,
+        checks_all=similarity.STUDENT_CHECKS,
+    )
+
+
+def text_of(upload):
+    """Text of an attached TXT, DOCX or PDF, for the similarity check."""
+    import subprocess
+    import sys
+
+    kind = ending(upload)
+    if kind not in ("txt", "docx", "pdf") or upload.size > 5000000:
+        return ""
+    try:
+        upload.seek(0)
+        child = subprocess.run(
+            [sys.executable, str(Path(__file__).with_name("extract.py")), kind],
+            input=upload.read(),
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            timeout=12,
+            env={"LANG": "C.UTF-8"},
+            check=True,
+        )
+        return (json.loads(child.stdout).get("text") or "")[:120000]
+    except (subprocess.SubprocessError, ValueError, OSError):
+        return ""
+    finally:
+        upload.seek(0)
+
+
+def similarity_library(a, c):
+    """Everything an answer to this assignment is compared with."""
+    from .models import Material
+
+    lib = similarity.Library(ignore=a.instructions)
+    for s in Submission.objects.filter(assignment=a).select_related("student"):
+        lib.add(("work", s.student_id), s.student.label, s.text + "\n" + s.extracted)
+    for b in Material.objects.filter(course=c, withdrawn=False):
+        lib.add(
+            ("reading", b.pk),
+            "Course reading: " + b.title,
+            "\n".join(x.get("heading", "") + "\n" + x.get("text", "") for x in b.sections),
+        )
+    return lib
+
+
+@member
+def similarity_report(request, pk, item):
+    """For the lecturer: every handed-in answer compared with the others."""
+    c, teaches = course_of(request, pk)
+    lecturer_only(teaches)
+    a = get_object_or_404(Assignment, pk=item, course=c)
+    lib = similarity_library(a, c)
+    used = {}
+    for x in SimilarityCheck.objects.filter(assignment=a):
+        used[x.student_id] = used.get(x.student_id, 0) + 1
+    rows = []
+    for s in (
+        Submission.objects.filter(assignment=a)
+        .select_related("student")
+        .order_by("student__last_name", "student__first_name")
+    ):
+        r = lib.compare(s.text + "\n" + s.extracted, skip={("work", s.student_id)})
+        r["level"] = similarity.level(r["percent"])
+        r["unread"] = bool(s.file) and not s.extracted
+        rows.append((s, r, used.get(s.student_id, 0)))
+    audit(request.user, "similarity_report", c.code)
+    return page(
+        request,
+        "similarity",
+        c,
+        "assignments",
+        teaches,
+        work=a,
+        rows=rows,
+        checks_all=similarity.STUDENT_CHECKS,
     )
 
 
@@ -1492,3 +1633,39 @@ def manual(request, who):
     if who not in ("students", "lecturers"):
         raise Http404
     return render(request, "campus/manual_%s.html" % who, {"tab": "help"})
+
+
+# ------------------------------------------------ offline copies
+
+
+def offline(request):
+    """Copies saved on this device. The page holds no personal data: the list
+    is drawn on the device from what was saved there."""
+    return render(request, "campus/offline.html")
+
+
+def service_worker(request):
+    body = (Path(settings.BASE_DIR) / "static" / "sw.js").read_text()
+    response = HttpResponse(body, content_type="text/javascript; charset=utf-8")
+    response["Service-Worker-Allowed"] = "/"
+    return response
+
+
+@member
+def reading_offline(request, pk, item):
+    """One reading as data, for the device to keep as an offline copy."""
+    from django.http import JsonResponse
+    from .views import materials
+
+    c, teaches = course_of(request, pk)
+    b = get_object_or_404(materials(request.user).filter(course=c), pk=item)
+    return JsonResponse(
+        {
+            "title": b.title,
+            "course": "%s %s" % (c.code, c.title),
+            "sections": [
+                {"heading": s.get("heading", ""), "text": s.get("text", "")}
+                for s in b.sections
+            ],
+        }
+    )

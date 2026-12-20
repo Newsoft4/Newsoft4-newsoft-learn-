@@ -2,9 +2,11 @@
 {% block title %}Readings{% endblock %}
 {% block body %}
 <h1>Readings</h1>
-<p>Open a reading to read it, listen to it, keep your place and ask the lecturer a private question.</p>
+<p>Open a reading to read it, listen to it, keep your place and ask the lecturer a private question. A reading saved for offline use opens from <a href="/offline/">Offline copies</a> without internet for 365 days, then it is removed automatically.</p>
+<p id="offline-status" role="status" tabindex="-1" hidden></p>
 {% if teaches %}<p><a class="btn primary" href="/#publish/{{ course.pk }}">Add a reading</a></p>{% endif %}
 {% if books %}<ul class="rows">{% for b in books %}<li><a href="/#read/{{ b.pk }}">{{ b.title }}</a>{% if b.withdrawn %} <span class="pill">Hidden from students</span>{% endif %}<br>
-<span class="meta">{{ b.count }} section{{ b.count|pluralize }} · <a href="/text/{{ b.pk }}/">Text-only version<span class="sr"> of {{ b.title }}</span></a></span></li>{% endfor %}</ul>
+<span class="meta">{{ b.count }} section{{ b.count|pluralize }} · <a href="/text/{{ b.pk }}/">Text-only version<span class="sr"> of {{ b.title }}</span></a></span>
+<br><button data-offline='{"id":"reading-{{ b.pk }}","kind":"reading","title":"{{ b.title|escapejs }}","course":"{{ course.code|escapejs }} {{ course.title|escapejs }}","url":"/c/{{ course.pk }}/readings/{{ b.pk }}/offline.json"}'>Save for offline use<span class="sr">: {{ b.title }}</span></button></li>{% endfor %}</ul>
 {% else %}<p>No readings have been published for this course yet.</p>{% endif %}
 {% endblock %}

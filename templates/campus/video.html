@@ -8,12 +8,14 @@
 {% if video.file %}
 {% if sound %}<audio controls preload="metadata" src="/c/{{ course.pk }}/videos/{{ video.pk }}/file/" aria-label="{{ video.title }}"></audio>
 {% else %}<video controls preload="metadata" playsinline aria-label="{{ video.title }}"><source src="/c/{{ course.pk }}/videos/{{ video.pk }}/file/">{% if video.captions %}<track kind="captions" srclang="en" label="English captions" src="/c/{{ course.pk }}/videos/{{ video.pk }}/captions/" default>{% endif %}Your browser cannot play this recording. Read the transcript below.</video>{% endif %}
-<p class="meta">Use the player's own buttons, or press Space to play and pause once the player has focus.{% if video.captions %} Captions are on.{% else %} This recording has no captions file. Read the transcript below.{% endif %}</p>
+<p><button data-offline='{"id":"recording-{{ video.pk }}","kind":"recording","media":"{% if sound %}audio{% else %}video{% endif %}","title":"{{ video.title|escapejs }}","course":"{{ course.code|escapejs }} {{ course.title|escapejs }}","url":"/c/{{ course.pk }}/videos/{{ video.pk }}/file/"}'>Save for offline use</button> <a href="/offline/">Offline copies</a></p>
+<p id="offline-status" role="status" tabindex="-1" hidden></p>
+<p class="meta">A saved copy opens without internet for 365 days, then it is removed automatically. Use the player's own buttons, or press Space to play and pause once the player has focus.{% if video.captions %} Captions are on.{% else %} This recording has no captions file. Read the transcript below.{% endif %}</p>
 {% else %}
 <p><a class="btn primary" href="{{ video.link }}" target="_blank" rel="noopener noreferrer">Open the recording (opens in a new tab)</a></p>
-<p class="meta">The recording is on another website, which has its own privacy terms.</p>
+<p class="meta">The recording is on another website, which has its own privacy terms. It cannot be saved for offline use here.</p>
 {% endif %}
 <section aria-labelledby="h-text"><h2 id="h-text">Transcript and description</h2>
-<div class="card transcript">{{ video.transcript|linebreaks }}</div></section>
+<div class="card transcript" data-offline-text>{{ video.transcript|linebreaks }}</div></section>
 {% if teaches %}<form method="post">{% csrf_token %}<button>{% if video.withdrawn %}Show this recording to students again{% else %}Hide this recording from students{% endif %}</button></form>{% endif %}
 {% endblock %}

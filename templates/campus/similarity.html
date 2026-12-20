@@ -1,0 +1,24 @@
+{% extends 'campus/base.html' %}
+{% block title %}Similarity report: {{ work.title }}{% endblock %}
+{% block body %}
+<p><a href="/c/{{ course.pk }}/assignments/{{ work.pk }}/">Back to marking</a></p>
+<h1>Similarity report: {{ work.title }}</h1>
+<p>Each handed-in answer is compared with every other answer to this assignment and with this course’s readings. Typed answers and attached Word, PDF and text files are read. Words quoted from the assignment instructions are left out.</p>
+<p><strong>What this report cannot do.</strong> It does not search the internet, published books or other courses, so a low figure does not prove the work is original. A high figure is a reason to look, not a finding: quotations, shared sources and set phrases also match. The judgement is yours, under your institution’s rules.</p>
+{% if rows %}
+<div class="scroll" role="region" aria-label="Similarity summary table" tabindex="0"><table>
+<caption class="sr">Similarity of each answer to {{ work.title }}</caption>
+<thead><tr><th scope="col">Student</th><th scope="col">Words read</th><th scope="col">Similarity</th><th scope="col">Most similar to</th><th scope="col">Own checks used</th></tr></thead>
+<tbody>{% for s, r, used in rows %}<tr><th scope="row"><a href="#s{{ s.pk }}">{{ s.student.label }}</a></th><td>{{ r.words }}</td><td><strong>{{ r.percent }}%</strong> ({{ r.level }})</td><td>{% if r.sources %}{{ r.sources.0.label }} ({{ r.sources.0.percent }}%){% else %}Nothing{% endif %}</td><td>{{ used }} of {{ checks_all }}</td></tr>{% endfor %}</tbody></table></div>
+<p class="meta">Low is under 15%, Some is 15% to 39%, High is 40% or more of the words in matching passages.</p>
+<h2>Matching passages</h2>
+{% for s, r, used in rows %}<section class="card post" id="s{{ s.pk }}" tabindex="-1" aria-labelledby="n{{ s.pk }}">
+<h3 id="n{{ s.pk }}">{{ s.student.label }}: {{ r.percent }}% ({{ r.level }})</h3>
+{% if r.unread %}<p class="meta">The attached file ({{ s.filename }}) could not be read as text, for example audio, braille, an image or a scanned document. Only the typed answer was compared.</p>{% endif %}
+{% for x in r.sources %}<h4>{{ x.label }}: {{ x.percent }}%</h4>
+{% if x.passages %}<ul>{% for p in x.passages %}<li><q>{{ p }}</q></li>{% endfor %}</ul>{% if x.more %}<p class="meta">And {{ x.more }} more passage{{ x.more|pluralize }}.</p>{% endif %}{% else %}<p class="meta">Short matching phrases only.</p>{% endif %}
+{% empty %}<p>No matching passages.</p>{% endfor %}
+<p><a href="/c/{{ course.pk }}/assignments/{{ work.pk }}/#work{{ s.pk }}">Open this work to mark it<span class="sr">: {{ s.student.label }}</span></a></p>
+</section>{% endfor %}
+{% else %}<p>No work has been handed in yet.</p>{% endif %}
+{% endblock %}

@@ -13,10 +13,24 @@
 {% if mine.text %}<div class="card">{{ mine.text|linebreaks }}</div>{% endif %}
 {% if mine.file %}<p><a href="/c/{{ course.pk }}/work/{{ mine.pk }}/">Download your file: {{ mine.filename }}</a></p>{% endif %}</section>
 {% else %}
+{% if problem %}<p class="warning" role="alert" tabindex="-1" data-focus>{{ problem }}</p>{% endif %}
+{% if report %}<section class="card result" aria-labelledby="h-sim" tabindex="-1" data-focus>
+<h2 id="h-sim">Similarity result: {{ report.percent }}% ({{ report.level }})</h2>
+<p>{{ report.words }} words were checked. {% if report.percent %}About {{ report.percent }} of every 100 words are in passages that also appear elsewhere on Learn App.{% else %}No matching passages were found on Learn App.{% endif %} <strong>Your answer has not been handed in yet.</strong> It is still in the answer box below.</p>
+{% for s in report.sources %}<h3>{{ s.label }}: {{ s.percent }}%</h3>
+{% if s.passages %}<p>Your words that match:</p><ul>{% for p in s.passages %}<li><q>{{ p }}</q></li>{% endfor %}</ul>{% if s.more %}<p class="meta">And {{ s.more }} more passage{{ s.more|pluralize }}.</p>{% endif %}{% else %}<p class="meta">Short matching phrases only.</p>{% endif %}{% endfor %}
+<p>Matching words are not always plagiarism. A quotation with its source named is honest work. If you used someone else’s words without saying so, put them in quotation marks and name the source, or write the idea in your own words.</p>
+<p class="meta">You have {{ checks_left }} of {{ checks_all }} checks left for this assignment.</p>
+</section>{% endif %}
 <section aria-labelledby="h-sub"><h2 id="h-sub">{% if mine %}Your work{% else %}Hand in your work{% endif %}</h2>
 {% if mine %}<p>Handed in {{ mine.submitted|date:"j F Y, g:i A" }}{% if mine.late %}, after the due time{% endif %}. You can change it until it is marked.</p>
 {% if mine.file %}<p>File attached: <a href="/c/{{ course.pk }}/work/{{ mine.pk }}/">{{ mine.filename }}</a>. Attach another file below to replace it.</p>{% endif %}{% endif %}
 <form method="post" enctype="multipart/form-data" class="card formcard">{% csrf_token %}{% include 'campus/_form.html' %}
-<p><button class="primary">{% if mine %}Save changes{% else %}Hand in{% endif %}</button></p></form></section>
+<p><button class="primary">{% if mine %}Save changes{% else %}Hand in{% endif %}</button></p>
+{% if work.student_check %}<div class="simcheck"><h3 id="h-check">Check for similarity before you hand in</h3>
+<p id="check-help">The check compares the text in Your answer with other students’ answers to this assignment and with this course’s readings. It does not search the internet, and it does not read an attached file. It takes up to 2,500 words. Checking does not hand in your work.</p>
+{% if checks_left %}<p><button name="do" value="check" aria-describedby="check-help">Check similarity ({{ checks_left }} of {{ checks_all }} checks left)</button></p>
+{% else %}<p><strong>You have used all {{ checks_all }} checks for this assignment.</strong></p>{% endif %}</div>{% endif %}
+</form></section>
 {% endif %}
 {% endblock %}

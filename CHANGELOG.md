@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.4.0 · 20 December 2026: similarity check, offline copies, yearly subscription
+
+- **Similarity (plagiarism) check.** Students can check an answer before handing in: 3 checks for each assignment, up to 2,500 words a check. The lecturer switches this on or off for each assignment. After work is handed in, the lecturer opens a similarity report for the whole class. Both compare with other answers to the same assignment and with the course readings, inside Learn App only; they do not search the internet. Students see only their own matching words, never another student's name or work.
+- **Offline copies.** Uploaded recordings and readings can be saved inside the app and opened without internet from `/offline/`. Each copy is removed automatically 365 days after it was saved. The originals stay on the platform.
+- **Yearly subscription for each institution**, 365 days, renewing automatically. With renewal switched off, the institution's people see “Access paused” after the last day; nothing is deleted.
+- **Renewal notice 90 days ahead** on the front page of administration, and by a daily email to info.ntt@proton.me when a mail server is set.
+- Manuals, the guide for blind users, the website page, the privacy notice and the hosting guide are updated.
+
 ## 2.3.1 · 20 December 2026
 
 - Fixed: on the Home, Library and Messages screens the menu labels broke inside a word (“Hom e”, “Course s”) after Free books was added to the menu. The menu now moves to its own row on narrower screens and labels stay whole. The 44-state walkthrough was repeated and passed.

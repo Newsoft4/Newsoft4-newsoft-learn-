@@ -180,7 +180,7 @@ function head(active) {
       : (data.me.demo
           ? `<form method="post" action="/demo/"><input type="hidden" name="csrfmiddlewaretoken" value="${esc(csrf)}"><button class="link" name="role" value="${other}">${icon("GraduationCap")}Change to ${other} view</button></form>`
           : "") +
-        '<a href="/help/">Help and manuals</a><a href="/guide/">Guide for blind users</a><a href="/install/">Install the app</a><a href="/text/">Text-only library</a><a href="/privacy/">Privacy notice</a>'
+        '<a href="/help/">Help and manuals</a><a href="/guide/">Guide for blind users</a><a href="/offline/">Offline copies</a><a href="/install/">Install the app</a><a href="/text/">Text-only library</a><a href="/privacy/">Privacy notice</a>'
   }
   ${button("help", "Reading help", "CircleHelp", "link")}</div></div>`;
 }

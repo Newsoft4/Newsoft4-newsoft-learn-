@@ -18,6 +18,8 @@ A checklist for taking Learn App from installed to in use by real institutions. 
 - [ ] A second administrator has been invited, so that access does not depend on one person.
 - [ ] Each pilot institution is added with its correct type, and its departments are added.
 - [ ] Each Head of Department has received an invitation and signed in.
+- [ ] Each institution's subscription year and automatic renewal are set as agreed with it, and the 90-day renewal notice has been seen on the administration front page.
+- [ ] Mail settings are in place if the renewal notice should reach info.ntt@proton.me by email.
 
 ## 3. Trial with blind and low-vision users
 
@@ -28,12 +30,15 @@ This is the step that decides whether the pilot serves the people it is for. Aut
 - [ ] They have read the guide at `/guide/` and said whether it is correct for their devices.
 - [ ] Every difficulty they reported is recorded, and the serious ones are fixed before wider invitations.
 - [ ] One real live class with a lecturer and several students has been held.
+- [ ] A recording and a reading have been saved for offline use on an Android phone and an iPhone, and opened with mobile data and Wi-Fi switched off.
+- [ ] A blind student has used Check similarity with a screen reader and understood the result.
 
 ## 4. Lecturers
 
 - [ ] Each lecturer has read `/manual/lecturers/`, especially section 4 (publish text, not scans) and section 15.
 - [ ] Each course has at least one reading with headings, checked with Check structure.
 - [ ] Lecturers know that only free-to-share books go into Free books.
+- [ ] Lecturers know that the similarity report compares work inside Learn App only, and that a high figure is a reason to read closely, not proof.
 
 ## 5. Data protection (Nigeria Data Protection Act 2023)
 

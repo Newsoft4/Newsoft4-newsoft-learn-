@@ -54,3 +54,8 @@ document.addEventListener("DOMContentLoaded", () => {
   if (first) first.focus();
   else if (location.hash.length > 1) document.getElementById(location.hash.slice(1))?.focus();
 });
+
+// Keeps the Offline page available without internet and expires old copies.
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "127.0.0.1" || location.hostname === "localhost")) {
+  addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+}

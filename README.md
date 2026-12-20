@@ -18,6 +18,9 @@ This is the live platform for the pilot. It contains no demonstration data.
 - **Invitation only.** Administrators invite Heads of Department and other administrators. Heads of Department invite lecturers, one at a time or by uploading the full list. Lecturers invite students.
 - **Readings** with read-aloud, bookmarks, a text-only version and private questions to the lecturer.
 - **Course pages**: announcements, recordings with transcripts, live classes, attendance with a private reason for absence, discussions, assignments, marking and grades.
+- **Similarity check** for students before handing in (3 checks, 2,500 words) and a similarity report for lecturers afterwards, comparing work inside Learn App.
+- **Offline copies** of recordings and readings inside the app, removed automatically after 365 days.
+- **Yearly subscription** for each institution with automatic renewal, and a notice to the administrator 90 days before a year ends.
 - **Free books**: ten free collections for every institution, plus free books added by each institution.
 - **Help**: guide for blind and low-vision users (`/guide/`), student manual (`/manual/students/`), lecturer manual (`/manual/lecturers/`), all open to everyone and printable.
 

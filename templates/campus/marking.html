@@ -5,6 +5,10 @@
 <h1>{{ work.title }}</h1>
 <p><strong>Due {{ work.due|date:"l j F Y, g:i A" }} West Africa Time.</strong> {{ work.points }} marks.</p>
 <details><summary>Instructions given to students</summary><div class="card">{{ work.instructions|linebreaks }}</div></details>
+<section aria-labelledby="h-simc"><h2 id="h-simc">Similarity check</h2>
+<p>Students’ own check before handing in is <strong>{% if work.student_check %}switched on{% else %}switched off{% endif %}</strong>. When on, each student may check an answer of up to 2,500 words, 3 times for this assignment.</p>
+<form method="post" class="row">{% csrf_token %}<button name="do" value="student_check">{% if work.student_check %}Switch off the check for students{% else %}Switch on the check for students{% endif %}</button>
+<a class="btn primary" href="/c/{{ course.pk }}/assignments/{{ work.pk }}/similarity/">Open the similarity report ({{ handed }} answer{{ handed|pluralize }})</a></form></section>
 <h2>Students' work</h2>
 {% for student, s, form in rows %}
 <section class="card post" {% if s %}id="work{{ s.pk }}" tabindex="-1"{% endif %} aria-labelledby="w{{ student.pk }}">

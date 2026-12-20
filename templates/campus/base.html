@@ -2,7 +2,7 @@
 <html lang="en-NG"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}Courses{% endblock %}{% if course %} · {{ course.code }}{% endif %} · Learn App</title>
 <meta name="theme-color" content="#00634f"><link rel="icon" href="/static/mark.svg"><link rel="apple-touch-icon" href="/static/icon-192.png"><link rel="manifest" href="/static/manifest.webmanifest">
-<link rel="stylesheet" href="/static/style.css"><script src="/static/basic.js"></script></head>
+<link rel="stylesheet" href="/static/style.css"><script src="/static/basic.js"></script><script src="/static/offline.js"></script></head>
 <body class="campus"><a class="skip" href="#main">Skip to main content</a>
 <header><div class="wrap"><a class="brand" href="/"><img src="/static/mark.svg" alt="" width="44" height="42"><span>Learn <strong>App</strong></span></a>
 {% if user.is_authenticated %}<nav class="links" aria-label="Main">
@@ -29,4 +29,4 @@
 {% block body %}{% endblock %}
 </main>
 <footer><div class="wrap footgrid"><span>Learn App{% if user.is_authenticated and user.institution %} · {{ user.institution }}{% endif %} · Powered by Newsoft</span>
-<span><a href="mailto:{{ CONTACT.email }}">{{ CONTACT.email }}</a> · <a href="/help/">Help and manuals</a> · <a href="/guide/">Guide for blind users</a> · <a href="/install/">Install the app</a> · <a href="/text/">Text-only library</a> · <a href="/privacy/">Privacy notice</a></span></div></footer></body></html>
+<span><a href="mailto:{{ CONTACT.email }}">{{ CONTACT.email }}</a> · <a href="/help/">Help and manuals</a> · <a href="/guide/">Guide for blind users</a> · <a href="/offline/">Offline copies</a> · <a href="/install/">Install the app</a> · <a href="/text/">Text-only library</a> · <a href="/privacy/">Privacy notice</a></span></div></footer></body></html>

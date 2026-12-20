@@ -129,6 +129,8 @@ done
 cat > /etc/cron.d/newsoft-learn <<CRON
 # Nightly copy of the Learn App database, newest 14 kept.
 15 2 * * * learn cd $DIR && .venv/bin/python manage.py backup >/dev/null 2>&1
+# Daily notice to the administrator of subscriptions ending within 90 days.
+25 2 * * * learn cd $DIR && .venv/bin/python manage.py renewals >/dev/null 2>&1
 CRON
 chmod 644 /etc/cron.d/newsoft-learn
 

@@ -22,8 +22,35 @@ admin.site.index_title = "Institutions, departments, people and invitations"
 
 @admin.register(Institution)
 class Institutions(admin.ModelAdmin):
-    list_display = ["name", "kind"]
-    list_filter = ["kind"]
+    """Each institution has a 365-day subscription year. With automatic renewal
+    on, a new year starts by itself. Switch it off to let the year end."""
+
+    list_display = [
+        "name", "kind", "subscription_ends", "days_to_end", "auto_renew", "status",
+    ]
+    list_filter = ["kind", "auto_renew", "subscription_ends"]
+    ordering = ["subscription_ends"]
+
+    @admin.display(description="Days left", ordering="subscription_ends")
+    def days_to_end(self, obj):
+        return obj.days_left if obj.days_left >= 0 else "Ended"
+    actions = ["renew_now"]
+
+    @admin.action(description="Start a new 365-day year from today")
+    def renew_now(self, request, queryset):
+        from django.utils import timezone
+        from .models import YEAR
+
+        today = timezone.localdate()
+        for school in queryset:
+            school.subscription_started = today
+            school.subscription_ends = today + YEAR
+            school.renewal_noticed = None
+            school.save(
+                update_fields=["subscription_started", "subscription_ends", "renewal_noticed"]
+            )
+            audit(request.user, "subscription_renewed", "%s to %s" % (school, school.subscription_ends))
+        messages.success(request, "%d institution(s) renewed for 365 days." % queryset.count())
     search_fields = ["name"]
 
 

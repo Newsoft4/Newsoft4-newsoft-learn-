@@ -904,3 +904,361 @@ class PublicPagesTests(TestCase):
         # The reader (Home, Library, Messages) draws its footer in the script.
         self.assertIn("Powered by Newsoft", (Path(settings.BASE_DIR) / "static/app.js").read_text())
         self.assertIn("Powered by Newsoft", (Path(settings.BASE_DIR) / "templates/500.html").read_text())
+
+
+ESSAY = (
+    "Political participation is the set of activities through which ordinary citizens "
+    "seek to influence who governs and what government does. Voting is the most common "
+    "form but it is not the only one. Citizens also attend community meetings, join "
+    "associations, sign petitions and contact their representatives about local problems."
+)
+OWN = (
+    "In my town most young people follow politics on the radio and argue about it at the "
+    "motor park, yet very few of them hold a voter card or attend ward meetings at all."
+)
+
+
+@override_settings(MEDIA_ROOT=MEDIA)
+class SimilarityTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        from .models import Material
+
+        cls.uni = Institution.objects.create(name="Sim School")
+
+        def person(name, role="student"):
+            return Person.objects.create_user(
+                username=name, email=name + "@example.com", password="a private sentence 4 me",
+                role=role, institution=cls.uni, first_name=name.title(), last_name="Test",
+            )
+
+        cls.t, cls.a1, cls.a2, cls.a3 = person("teach", "lecturer"), person("ada"), person("bayo"), person("chika")
+        cls.c = Course.objects.create(institution=cls.uni, lecturer=cls.t, code="POL 1", title="Politics")
+        cls.c.students.add(cls.a1, cls.a2, cls.a3)
+        Material.objects.create(
+            course=cls.c, title="Week one notes", count=1,
+            sections=[{"heading": "Participation", "text": ESSAY}],
+        )
+        cls.work = Assignment.objects.create(
+            course=cls.c, title="Essay", instructions="Discuss participation.",
+            due=timezone.now() + timedelta(days=3), points=50,
+        )
+        cls.url = "/c/%d/assignments/%d/" % (cls.c.pk, cls.work.pk)
+        Submission.objects.create(assignment=cls.work, student=cls.a2, text=OWN + " " + ESSAY)
+
+    def setUp(self):
+        cache.clear()
+
+    def as_(self, person):
+        client = Client()
+        client.force_login(person)
+        return client
+
+    def test_engine(self):
+        from . import similarity
+
+        lib = similarity.Library(ignore="Discuss participation.")
+        lib.add(("reading", 1), "Notes", ESSAY)
+        same = lib.compare(ESSAY)
+        self.assertEqual(same["percent"], 100)
+        self.assertTrue(same["sources"][0]["passages"])
+        self.assertEqual(lib.compare(OWN)["percent"], 0)
+        mixed = lib.compare(OWN + " " + ESSAY)
+        self.assertTrue(40 < mixed["percent"] < 90, mixed["percent"])
+        # Case and punctuation do not hide a copy; the writer's own work is skipped.
+        self.assertEqual(lib.compare(ESSAY.upper().replace(".", " !"))["percent"], 100)
+        lib.add(("work", 7), "Mine", OWN)
+        self.assertEqual(lib.compare(OWN, skip={("work", 7)})["percent"], 0)
+        self.assertEqual(similarity.count("one two  three"), 3)
+
+    def test_student_check_limits_and_privacy(self):
+        from .models import SimilarityCheck
+
+        s = self.as_(self.a1)
+        page = s.get(self.url)
+        self.assertContains(page, "3 of 3 checks left")
+        # Copying a classmate and the reading is found, without naming the classmate.
+        got = s.post(self.url, {"do": "check", "text": OWN + " " + ESSAY})
+        html = got.content.decode()
+        self.assertIn("Similarity result: 100%", html)
+        self.assertIn("Another student’s answer to this assignment", html)
+        self.assertIn("Course reading: Week one notes", html)
+        self.assertNotIn("Bayo", html)
+        self.assertIn("has not been handed in yet", html)
+        self.assertIn("2 of 3 checks left", html)
+        self.assertFalse(Submission.objects.filter(student=self.a1).exists())
+        # Too short and too long do not use a check.
+        self.assertContains(s.post(self.url, {"do": "check", "text": "Too short."}), "did not use a check")
+        long = " ".join(["word%d" % n for n in range(2501)])
+        self.assertContains(s.post(self.url, {"do": "check", "text": long}), "up to 2,500 words")
+        self.assertEqual(SimilarityCheck.objects.filter(student=self.a1).count(), 1)
+        exactly = " ".join(["term%d" % n for n in range(2500)])
+        self.assertContains(s.post(self.url, {"do": "check", "text": exactly}), "Similarity result: 0%")
+        self.assertContains(s.post(self.url, {"do": "check", "text": OWN}), "0 of 3 checks left")
+        # The fourth check is refused.
+        fourth = s.post(self.url, {"do": "check", "text": OWN})
+        self.assertContains(fourth, "used all 3 similarity checks")
+        self.assertEqual(SimilarityCheck.objects.filter(student=self.a1).count(), 3)
+        # Another student still has three; the limit is per student and assignment.
+        self.assertContains(self.as_(self.a3).get(self.url), "3 of 3 checks left")
+
+    def test_lecturer_switch_and_report(self):
+        from .models import SimilarityCheck
+
+        t = self.as_(self.t)
+        self.assertContains(t.get(self.url), "switched on")
+        t.post(self.url, {"do": "student_check"})
+        self.work.refresh_from_db()
+        self.assertFalse(self.work.student_check)
+        s = self.as_(self.a1)
+        self.assertNotContains(s.get(self.url), "Check similarity")
+        refused = s.post(self.url, {"do": "check", "text": OWN + " " + ESSAY})
+        self.assertContains(refused, "switched off the similarity check")
+        self.assertEqual(SimilarityCheck.objects.count(), 0)
+        t.post(self.url, {"do": "student_check"})
+        # After handing in, the lecturer's report names both students.
+        s.post(self.url, {"text": ESSAY})
+        report = t.get(self.url + "similarity/")
+        html = report.content.decode()
+        self.assertEqual(report.status_code, 200)
+        self.assertIn("Ada Test", html)
+        self.assertIn("Bayo Test", html)
+        self.assertIn("100%", html)
+        self.assertIn("does not search the internet", html)
+        self.assertEqual(html.count("<h1"), 1)
+        # Students cannot open the report, nor can another lecturer.
+        self.assertEqual(s.get(self.url + "similarity/").status_code, 404)
+
+    def test_attached_document_is_read(self):
+        s = self.as_(self.a3)
+        s.post(self.url, {"text": "", "file": SimpleUploadedFile("essay.txt", ESSAY.encode())})
+        mine = Submission.objects.get(student=self.a3)
+        self.assertIn("Political participation", mine.extracted)
+        html = self.as_(self.t).get(self.url + "similarity/").content.decode()
+        self.assertIn("Chika Test", html)
+
+
+class SubscriptionTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.school = Institution.objects.create(name="Term School")
+        self.person = Person.objects.create_user(
+            username="sub", email="sub@example.com", password="a private sentence 4 me",
+            role="student", institution=self.school,
+        )
+        self.client.force_login(self.person)
+
+    def test_new_institution_has_a_year_and_renews_itself(self):
+        today = timezone.localdate()
+        self.assertEqual(self.school.subscription_ends, today + timedelta(days=365))
+        self.assertTrue(self.school.auto_renew)
+        self.assertEqual(self.school.status, "Active")
+        # The year ended yesterday: it renews by itself and access continues.
+        Institution.objects.filter(pk=self.school.pk).update(subscription_ends=today - timedelta(days=1))
+        self.assertEqual(self.client.get("/courses/").status_code, 200)
+        self.school.refresh_from_db()
+        self.assertEqual(self.school.subscription_ends, today + timedelta(days=364))
+        self.assertEqual(self.school.subscription_started, today)
+        from .models import AuditEvent
+
+        self.assertEqual(AuditEvent.objects.filter(action="subscription_renewed").count(), 1)
+        # Several missed years still land on a date that is not in the past.
+        Institution.objects.filter(pk=self.school.pk).update(subscription_ends=today - timedelta(days=800))
+        self.school.refresh_from_db()
+        self.assertTrue(self.school.current())
+        self.assertGreaterEqual(self.school.subscription_ends, today)
+
+    def test_renewal_off_pauses_access_and_keeps_records(self):
+        today = timezone.localdate()
+        Institution.objects.filter(pk=self.school.pk).update(
+            subscription_ends=today - timedelta(days=1), auto_renew=False
+        )
+        for path in ("/", "/courses/", "/books/", "/text/"):
+            page = self.client.get(path)
+            self.assertEqual(page.status_code, 403, path)
+            self.assertContains(page, "Access paused", status_code=403)
+        self.assertEqual(self.client.get("/api/state/").status_code, 403)
+        # Public help stays open, the person can sign out, and nothing was deleted.
+        for path in ("/guide/", "/help/", "/manual/students/", "/offline/", "/privacy/"):
+            self.assertEqual(self.client.get(path).status_code, 200, path)
+        self.assertTrue(Person.objects.filter(pk=self.person.pk).exists())
+        self.school.refresh_from_db()
+        self.assertEqual(self.school.status, "Paused")
+        # The last day itself is still inside the year.
+        Institution.objects.filter(pk=self.school.pk).update(subscription_ends=today)
+        self.assertEqual(self.client.get("/courses/").status_code, 200)
+        # Renewing restores access at once.
+        Institution.objects.filter(pk=self.school.pk).update(subscription_ends=today - timedelta(days=5))
+        self.assertEqual(self.client.get("/courses/").status_code, 403)
+        Institution.objects.filter(pk=self.school.pk).update(auto_renew=True)
+        self.assertEqual(self.client.get("/courses/").status_code, 200)
+
+    def test_invitation_to_a_paused_institution_waits(self):
+        today = timezone.localdate()
+        Institution.objects.filter(pk=self.school.pk).update(
+            subscription_ends=today - timedelta(days=1), auto_renew=False
+        )
+        out = io.StringIO()
+        call_command("invite", role="lecturer", institution="Term School", stdout=out)
+        link = [w for w in out.getvalue().split() if "/invite/" in w][0]
+        path = "/invite/" + link.split("/invite/")[1]
+        self.assertContains(Client().get(path), "paused", status_code=403)
+
+    def test_administrator_sees_and_renews(self):
+        owner = Person.objects.create_superuser("boss", "boss@example.com", "x" * 20)
+        admin = Client()
+        admin.force_login(owner)
+        listing = admin.get("/admin/classroom/institution/")
+        self.assertContains(listing, "Term School")
+        self.assertContains(listing, "Active")
+        today = timezone.localdate()
+        Institution.objects.filter(pk=self.school.pk).update(
+            subscription_ends=today - timedelta(days=30), auto_renew=False
+        )
+        admin.post(
+            "/admin/classroom/institution/",
+            {"action": "renew_now", "_selected_action": [self.school.pk]},
+        )
+        self.school.refresh_from_db()
+        self.assertEqual(self.school.subscription_ends, today + timedelta(days=365))
+
+
+@override_settings(MEDIA_ROOT=MEDIA)
+class OfflineTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        from .models import Material
+
+        cls.uni = Institution.objects.create(name="Offline School")
+
+        def person(name, role="student"):
+            return Person.objects.create_user(
+                username=name, email=name + "@example.com", password="a private sentence 4 me",
+                role=role, institution=cls.uni,
+            )
+
+        cls.t, cls.s, cls.out = person("tutor", "lecturer"), person("learner"), person("stranger")
+        cls.c = Course.objects.create(institution=cls.uni, lecturer=cls.t, code="BIO 1", title="Biology")
+        cls.c.students.add(cls.s)
+        cls.book = Material.objects.create(
+            course=cls.c, title="Cells", count=1, sections=[{"heading": "Cell wall", "text": "Plants have one."}]
+        )
+        cls.hidden = Material.objects.create(
+            course=cls.c, title="Draft", count=1, withdrawn=True, sections=[{"heading": "x", "text": "y"}]
+        )
+        cls.up = Video.objects.create(
+            course=cls.c, title="Lecture 1", transcript="Spoken words.",
+            file=SimpleUploadedFile("l1.mp3", b"ID3" + b"0" * 400),
+        )
+        cls.link = Video.objects.create(
+            course=cls.c, title="Guest", transcript="Summary.", link="https://example.org/v"
+        )
+
+    def as_(self, person):
+        client = Client()
+        client.force_login(person)
+        return client
+
+    def test_offline_page_and_service_worker_are_public_and_hold_no_data(self):
+        page = Client().get("/offline/")
+        self.assertEqual(page.status_code, 200)
+        html = page.content.decode()
+        self.assertIn("365 days", html)
+        self.assertEqual(html.count("<h1"), 1)
+        self.assertNotIn("csrfmiddlewaretoken", html)
+        same = self.as_(self.s).get("/offline/").content.decode()
+        self.assertEqual(html, same)
+        self.assertIn("blob:", page["Content-Security-Policy"])
+        sw = Client().get("/sw.js")
+        self.assertEqual(sw.status_code, 200)
+        self.assertIn("javascript", sw["Content-Type"])
+        self.assertEqual(sw["Service-Worker-Allowed"], "/")
+        body = sw.content.decode()
+        self.assertIn("365 * 24 * 60 * 60 * 1000", body)
+        # It keeps only the Offline page and its files, never course pages.
+        self.assertNotIn("/courses/", body)
+        self.assertNotIn("/api/", body)
+
+    def test_save_buttons_and_reading_data(self):
+        s = self.as_(self.s)
+        base = "/c/%d/" % self.c.pk
+        own = s.get(base + "videos/%d/" % self.up.pk).content.decode()
+        self.assertIn("Save for offline use", own)
+        self.assertIn("recording-%d" % self.up.pk, own)
+        linked = s.get(base + "videos/%d/" % self.link.pk).content.decode()
+        self.assertNotIn("data-offline=", linked)
+        self.assertIn("cannot be saved for offline use", linked)
+        listing = s.get(base + "readings/").content.decode()
+        self.assertIn("reading-%d" % self.book.pk, listing)
+        data = s.get(base + "readings/%d/offline.json" % self.book.pk)
+        self.assertEqual(data.json()["sections"][0]["heading"], "Cell wall")
+        # Hidden readings and people outside the course get nothing.
+        self.assertEqual(s.get(base + "readings/%d/offline.json" % self.hidden.pk).status_code, 404)
+        self.assertEqual(self.as_(self.out).get(base + "readings/%d/offline.json" % self.book.pk).status_code, 404)
+        self.assertEqual(Client().get(base + "readings/%d/offline.json" % self.book.pk).status_code, 302)
+
+
+class RenewalNoticeTests(TestCase):
+    def setUp(self):
+        today = timezone.localdate()
+        self.far = Institution.objects.create(name="Far School")
+        self.near = Institution.objects.create(
+            name="Near School", subscription_ends=today + timedelta(days=90)
+        )
+        self.off = Institution.objects.create(
+            name="Off School", subscription_ends=today + timedelta(days=10), auto_renew=False
+        )
+        Institution.objects.create(name="Edge School", subscription_ends=today + timedelta(days=91))
+
+    def run_command(self):
+        out = io.StringIO()
+        call_command("renewals", stdout=out)
+        return out.getvalue()
+
+    def test_administration_front_page_lists_them(self):
+        owner = Person.objects.create_superuser("chair", "chair@example.com", "x" * 20)
+        admin = Client()
+        admin.force_login(owner)
+        html = admin.get("/admin/").content.decode()
+        self.assertIn("Subscriptions ending within 90 days", html)
+        self.assertIn("Near School", html)
+        self.assertIn("Off School", html)
+        self.assertIn("Access will pause", html)
+        self.assertNotIn("Far School", html.split("Subscriptions ending")[1].split("</table>")[0])
+        self.assertNotIn("Edge School", html.split("Subscriptions ending")[1].split("</table>")[0])
+        self.assertIn("info.ntt@proton.me", html)
+        listing = admin.get("/admin/classroom/institution/").content.decode()
+        self.assertIn("Days left", listing)
+        # Nobody else sees it.
+        self.assertNotIn("Near School", Client().get("/").content.decode())
+
+    @override_settings(EMAIL_HOST="smtp.example.com", EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
+    def test_email_goes_once_to_the_administrator(self):
+        text = self.run_command()
+        self.assertIn("Sent to info.ntt@proton.me", text)
+        self.assertEqual(len(mail.outbox), 1)
+        message = mail.outbox[0]
+        self.assertEqual(message.to, ["info.ntt@proton.me"])
+        self.assertIn("2 subscriptions ending within 90 days", message.subject)
+        self.assertIn("Near School", message.body)
+        self.assertIn("90 days left", message.body)
+        self.assertIn("automatic renewal is OFF", message.body)
+        self.assertNotIn("Far School", message.body)
+        self.assertNotIn("Edge School", message.body)
+        # The next day nothing is repeated.
+        self.assertIn("No new subscription", self.run_command())
+        self.assertEqual(len(mail.outbox), 1)
+        # After the year renews, the following year is reported afresh.
+        Institution.objects.filter(pk=self.near.pk).update(
+            subscription_ends=timezone.localdate() - timedelta(days=1)
+        )
+        self.near.refresh_from_db()
+        self.assertTrue(self.near.current())
+        self.assertIsNone(self.near.renewal_noticed)
+
+    def test_without_a_mail_server_nothing_is_marked_sent(self):
+        text = self.run_command()
+        self.assertIn("No mail server is set", text)
+        self.assertEqual(len(mail.outbox), 0)
+        self.near.refresh_from_db()
+        self.assertIsNone(self.near.renewal_noticed)

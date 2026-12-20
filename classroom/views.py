@@ -829,6 +829,16 @@ def accept(request, token):
             },
             status=404,
         )
+    if invite.institution_id and not invite.institution.current():
+        return render(
+            request,
+            "problem.html",
+            {
+                "title": "This institution is paused",
+                "text": "Its subscription year has ended. Ask the institution to renew, then open this link again.",
+            },
+            status=403,
+        )
     start = (
         Person(is_staff=True, is_superuser=True)
         if invite.role == "admin"

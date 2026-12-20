@@ -15,6 +15,13 @@ def invitation():
     return secrets.token_hex(6).upper()
 
 
+YEAR = timedelta(days=365)
+
+
+def one_year():
+    return timezone.localdate() + YEAR
+
+
 class Institution(models.Model):
     name = models.CharField(max_length=180, unique=True)
     kind = models.CharField(
@@ -30,6 +37,62 @@ class Institution(models.Model):
             ("other", "Other tertiary institution"),
         ],
     )
+    subscription_started = models.DateField(default=timezone.localdate)
+    subscription_ends = models.DateField(
+        default=one_year,
+        help_text="The last day of the current subscription year.",
+    )
+    auto_renew = models.BooleanField(
+        "renew automatically each year",
+        default=True,
+        help_text="When on, a new 365-day year starts by itself when this one "
+        "ends. When off, the institution's people cannot sign in after the "
+        "last day until it is renewed. Nothing is deleted.",
+    )
+
+    renewal_noticed = models.DateField(null=True, blank=True, editable=False)
+
+    NOTICE_DAYS = 90
+
+    @property
+    def days_left(self):
+        return (self.subscription_ends - timezone.localdate()).days
+
+    @classmethod
+    def ending_soon(cls):
+        """Institutions whose year ends within 90 days, or has ended."""
+        limit = timezone.localdate() + timedelta(days=cls.NOTICE_DAYS)
+        return cls.objects.filter(subscription_ends__lte=limit).order_by(
+            "subscription_ends"
+        )
+
+    def current(self):
+        """Whether the subscription is in force today. A year that has ended
+        renews itself here when automatic renewal is on."""
+        today = timezone.localdate()
+        if self.subscription_ends >= today:
+            return True
+        if not self.auto_renew:
+            return False
+        while self.subscription_ends < today:
+            self.subscription_started = self.subscription_ends + timedelta(days=1)
+            self.subscription_ends = self.subscription_ends + YEAR
+        self.renewal_noticed = None
+        self.save(
+            update_fields=["subscription_started", "subscription_ends", "renewal_noticed"]
+        )
+        AuditEvent.objects.create(
+            institution=self,
+            action="subscription_renewed",
+            detail="to %s" % self.subscription_ends.isoformat(),
+        )
+        return True
+
+    @property
+    def status(self):
+        if self.subscription_ends >= timezone.localdate():
+            return "Active"
+        return "Renews at next sign-in" if self.auto_renew else "Paused"
 
     def __str__(self):
         return self.name
@@ -466,6 +529,9 @@ class Assignment(models.Model):
     instructions = models.TextField(max_length=10000)
     due = models.DateTimeField()
     points = models.PositiveSmallIntegerField("marks available", default=100)
+    student_check = models.BooleanField(
+        "students may check similarity before handing in", default=True
+    )
     created = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -478,6 +544,8 @@ class Submission(models.Model):
     text = models.TextField(max_length=30000, blank=True)
     file = models.FileField(upload_to=work_file, blank=True)
     filename = models.CharField(max_length=120, blank=True)
+    # Text taken from an attached TXT, DOCX or PDF, for the similarity check.
+    extracted = models.TextField(blank=True, editable=False)
     submitted = models.DateTimeField(default=timezone.now)
     grade = models.DecimalField(max_digits=6, decimal_places=1, null=True, blank=True)
     feedback = models.TextField(max_length=5000, blank=True)
@@ -493,6 +561,19 @@ class Submission(models.Model):
     @property
     def late(self):
         return self.submitted > self.assignment.due
+
+
+class SimilarityCheck(models.Model):
+    """One use of the similarity check by a student before handing in."""
+
+    assignment = models.ForeignKey(Assignment, on_delete=models.CASCADE)
+    student = models.ForeignKey(Person, on_delete=models.CASCADE, related_name="+")
+    words = models.PositiveIntegerField()
+    percent = models.PositiveSmallIntegerField()
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["id"]
 
 
 def audit(user, action, detail=""):

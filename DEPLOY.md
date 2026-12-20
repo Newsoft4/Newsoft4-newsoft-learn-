@@ -105,6 +105,22 @@ A live class opens a private room on a Jitsi-compatible meeting server. The defa
 - `LIVE_EMBED=1` shows the room inside the app. Use it only with a server that permits embedding, such as your own Jitsi server.
 - A lecturer can also paste a Zoom, Google Meet or Microsoft Teams link for a class.
 
+## Subscriptions
+
+Each institution has a subscription year of 365 days, starting on the day it is added. No payment is taken by Learn App.
+
+- **Automatic renewal** is on by default: when the year ends, a new 365-day year starts by itself and nothing changes for users.
+- To let a year end, open the institution in administration and untick “Renew automatically each year”. After the last day its people see an “Access paused” page when they sign in. **Nothing is deleted**, and public help pages and offline copies stay open. Tick the box again, or use the action “Start a new 365-day year from today”, to restore access at once.
+- **Renewal notice, 90 days ahead.** The front page of administration lists every institution whose year ends within 90 days, with the date, the days left and what will happen. The installer also schedules `python manage.py renewals` daily, which emails the same list once for each institution and year to `ADMIN_EMAIL` (info.ntt@proton.me). The email needs the mail settings (`EMAIL_HOST` and the others below); without them the list is in administration only.
+
+## Similarity check
+
+Students can check an answer before handing in (3 checks for each assignment, 20 to 2,500 words each) when the lecturer leaves this switched on for the assignment. Lecturers open a similarity report after work is handed in. Both compare with other answers to the same assignment and with the course's readings, inside Learn App only. It does not search the internet or published books, so it does not replace a commercial plagiarism service.
+
+## Offline copies
+
+Students and lecturers can save uploaded recordings and readings inside the app on their device (`/offline/`). Each copy is removed by the app 365 days after it was saved. The originals on the server are not affected. A file cannot be placed in, or removed from, the phone's own Downloads folder by Learn App.
+
 ## Data and backups
 
 - Bluehost: accounts and course records are in `/srv/newsoft-learn/data/learn.sqlite3`, copied nightly to `data/backups` (newest 14 kept).

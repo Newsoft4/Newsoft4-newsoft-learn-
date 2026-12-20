@@ -47,6 +47,14 @@ fi
 say "Installing packages and applying database changes"
 as 'source .venv/bin/activate && python -m pip install -q -r requirements.txt && python manage.py collectstatic --noinput >/dev/null && python manage.py migrate --noinput && python manage.py check --deploy >/dev/null 2>&1'
 
+# Servers installed before release 2.4 gain the daily renewal notice.
+CRON_FILE="/etc/cron.d/newsoft-learn"
+if [ -f "$CRON_FILE" ] && [ -w "$CRON_FILE" ] && ! grep -q "manage.py renewals" "$CRON_FILE"; then
+  printf '%s\n' "# Daily notice to the administrator of subscriptions ending within 90 days." \
+    "25 2 * * * $RUNAS cd $DIR && .venv/bin/python manage.py renewals >/dev/null 2>&1" >> "$CRON_FILE"
+  echo "Added the daily renewal notice to $CRON_FILE."
+fi
+
 say "Restarting the service"
 if [ -z "${LEARN_NO_SERVICE:-}" ]; then
   systemctl restart "$SERVICE"

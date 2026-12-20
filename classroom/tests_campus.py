@@ -678,7 +678,7 @@ class CampusTests(TestCase):
         c = Client()
         home = c.get("/")
         self.assertContains(home, "Learn App")
-        self.assertNotContains(home, "Newsoft")
+        self.assertContains(home, "Powered by Newsoft")
         self.assertContains(home, "enquiry@new-soft-group.net")
         self.assertContains(c.get("/install/"), "Add to Home Screen")
         self.assertEqual(c.get("/display/").status_code, 302)
@@ -870,3 +870,37 @@ class PublicPagesTests(TestCase):
         self.assertFalse((root / ".replit").exists())
         self.assertFalse(settings.DEMO)
         self.assertIn("DEMO_MODE=0", (root / "deploy/env.example").read_text())
+
+    def test_powered_by_newsoft_at_the_bottom_of_every_page(self):
+        from pathlib import Path
+        from django.conf import settings
+
+        school = Institution.objects.create(name="Footer College", kind="education")
+        people = {}
+        for name, role in (("f1", "student"), ("f2", "lecturer"), ("f3", "hod")):
+            people[role] = Person.objects.create_user(
+                username=name, password="a private sentence 4 me", role=role,
+                institution=school, email=name + "@example.com",
+            )
+        owner = Person.objects.create_superuser("f4", "f4@example.com", "x" * 20)
+        visitor = Client()
+        for path in ("/", "/login/", "/help/", "/guide/", "/manual/students/",
+                     "/manual/lecturers/", "/install/", "/privacy/", "/nothing-here/"):
+            html = visitor.get(path).content.decode()
+            self.assertIn("Powered by Newsoft", html.split("<footer")[-1], path)
+        for role, paths in (
+            ("student", ("/courses/", "/books/", "/display/", "/text/", "/password/")),
+            ("lecturer", ("/courses/", "/books/new/")),
+            ("hod", ("/department/", "/books/")),
+        ):
+            client = Client()
+            client.force_login(people[role])
+            for path in paths:
+                html = client.get(path).content.decode()
+                self.assertIn("Powered by Newsoft", html.split("<footer")[-1], path)
+        admin = Client()
+        admin.force_login(owner)
+        self.assertContains(admin.get("/admin/"), "Powered by Newsoft")
+        # The reader (Home, Library, Messages) draws its footer in the script.
+        self.assertIn("Powered by Newsoft", (Path(settings.BASE_DIR) / "static/app.js").read_text())
+        self.assertIn("Powered by Newsoft", (Path(settings.BASE_DIR) / "templates/500.html").read_text())

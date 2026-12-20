@@ -13,8 +13,7 @@ if (BASE_DIR / ".env").is_file():
         key, sep, value = line.strip().partition("=")
         if sep and key and not key.startswith("#"):
             os.environ.setdefault(key.strip(), value.strip().strip("'\""))
-ON_REPLIT = bool(os.getenv("REPLIT_DEPLOYMENT") or os.getenv("REPLIT_DEV_DOMAIN"))
-LIVE = os.getenv("APP_ENV") == "production" or os.getenv("REPLIT_DEPLOYMENT") == "1"
+LIVE = os.getenv("APP_ENV") == "production"
 DEBUG = not LIVE and os.getenv("DEBUG") == "1"
 # Demonstration mode: fictional sample classes only, one private sandbox per
 # visitor, no passwords and no administration. Never combine with real records.
@@ -27,8 +26,7 @@ if LIVE and len(SECRET_KEY) < 50:
     )
 POSTGRES = URL.startswith(("postgres://", "postgresql://"))
 # A named SQLite file is accepted on a private server with a persistent disk.
-# It is refused on Replit, where the published disk does not persist.
-SQLITE_FILE = URL.startswith("sqlite:///") and not ON_REPLIT
+SQLITE_FILE = URL.startswith("sqlite:///")
 if LIVE and not DEMO and not (POSTGRES or SQLITE_FILE):
     raise ImproperlyConfigured(
         "Set DATABASE_URL to PostgreSQL, or to a sqlite:/// file on a private "
@@ -68,9 +66,9 @@ elif URL.startswith("sqlite:///"):
             "init_command": "PRAGMA journal_mode=WAL;",
         },
     )
-# Outside Replit the published service answers at one address only. Any other
-# host name is refused, and the bare name only redirects to the full address.
-SITE_HOST = os.getenv("SITE_HOST", "" if ON_REPLIT else "www.learn.newsoftplc.net")
+# The published service answers at one address only. Any other host name is
+# refused, and the bare name only redirects to the full address.
+SITE_HOST = os.getenv("SITE_HOST", "www.learn.newsoftplc.net")
 # The same name with or without "www." only redirects to the address above.
 SITE_ALIAS = SITE_HOST[4:] if SITE_HOST.startswith("www.") else "www." + SITE_HOST
 if LIVE and SITE_HOST:
@@ -80,18 +78,12 @@ else:
     SITE_HOST = SITE_ALIAS = ""
     ALLOWED_HOSTS = [
         h.strip()
-        for h in (
-            os.getenv("APP_HOSTS", "") + "," + os.getenv("REPLIT_DOMAINS", "")
-        ).split(",")
+        for h in os.getenv("APP_HOSTS", "").split(",")
         if h.strip() and "*" not in h
     ]
-    if DEMO:
-        ALLOWED_HOSTS += [".replit.app", ".replit.dev"]
 if not LIVE:
-    ALLOWED_HOSTS += ["127.0.0.1", "localhost", "testserver"] + (
-        [os.environ["REPLIT_DEV_DOMAIN"]] if os.getenv("REPLIT_DEV_DOMAIN") else []
-    )
-if LIVE or os.getenv("REPLIT_DEV_DOMAIN"):
+    ALLOWED_HOSTS += ["127.0.0.1", "localhost", "testserver"]
+if LIVE:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SECURE_SSL_REDIRECT = LIVE
 # The hosting health check calls these two paths without HTTPS headers.

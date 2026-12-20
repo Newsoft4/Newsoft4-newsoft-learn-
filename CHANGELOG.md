@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.3.0 · 20 December 2026: final pilot release
+
+- **Powered by Newsoft** appears at the bottom of every page: the public website, sign-in, help, manuals, the reader, course pages, Free books, the Department page, administration and error pages.
+- Review before release: the last Replit settings were removed from `portal/settings.py` and `dev.sh`; the Publish workflow now runs only after a passing test run of a commit pushed to this repository's `main`; installed packages were checked against the public vulnerability database with no findings.
+- No change to data or to any address.
+
 ## 2.2.0 · 20 December 2026: live pilot, publishing from GitHub, manuals
 
 - **Live pilot.** The Replit configuration, the demonstration builder and the old pilot guide are removed. The repository ships no demonstration set-up; `DEMO_MODE` stays 0.

@@ -93,3 +93,17 @@ Verified:
 Not verified:
 - The GitHub workflows have not run against the real server: the SSH step, the limited key, and the service restart and return-to-previous-code path in `update.sh` need a real server with systemd.
 - The manuals have not been read by lecturers or students in the pilot. Button names were checked against the application's pages.
+
+## Release 2.3 checks (20 December 2026): final pilot release
+
+Verified:
+- 58 Django tests pass on SQLite and on PostgreSQL 16, and on GitHub Actions. The new test checks that “Powered by Newsoft” is in the footer of the public pages, the signed-in pages for each role, administration, the reader script and the error page.
+- All three Chrome walkthroughs were repeated on this release and passed: 44 page states for the four roles, 19 for the guide and Free books, and 16 for the public website, help and manuals. axe-core reported no violations.
+- The production server was rehearsed again at `www.learn.newsoftplc.net`.
+- `pip-audit` found no known vulnerabilities in the pinned packages. A search of the code found no unescaped output, raw database queries, shell commands built from input, or views exempt from request-forgery protection.
+
+Still not verified, and needed before students are invited:
+- The installer, `update.sh` restart path and the GitHub Publish step on the real Bluehost server.
+- Use by blind and low-vision students with their own screen readers, including the guide and manuals.
+- A real live class with several people; email delivery of invitations; video playback on iPhone; large uploads on slow connections.
+- How well the ten outside book collections work with a screen reader.

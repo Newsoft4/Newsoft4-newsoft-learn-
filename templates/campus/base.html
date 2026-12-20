@@ -28,5 +28,5 @@
 {% if messages %}<div class="notices" role="status" tabindex="-1" data-focus>{% for m in messages %}<p class="notice {{ m.tags }}">{{ m }}</p>{% endfor %}</div>{% endif %}
 {% block body %}{% endblock %}
 </main>
-<footer><div class="wrap footgrid"><span>Learn App{% if user.is_authenticated and user.institution %} · {{ user.institution }}{% endif %}</span>
+<footer><div class="wrap footgrid"><span>Learn App{% if user.is_authenticated and user.institution %} · {{ user.institution }}{% endif %} · Powered by Newsoft</span>
 <span><a href="mailto:{{ CONTACT.email }}">{{ CONTACT.email }}</a> · <a href="/help/">Help and manuals</a> · <a href="/guide/">Guide for blind users</a> · <a href="/install/">Install the app</a> · <a href="/text/">Text-only library</a> · <a href="/privacy/">Privacy notice</a></span></div></footer></body></html>

@@ -173,7 +173,7 @@ function head(active) {
   const other = teacher ? "student" : "lecturer";
   $("#foot").innerHTML =
     `${data.me.demo ? '<p class="demoNote">Demonstration with fictional data. Your sample class is private to you and is removed after 24 hours.</p>' : ""}
-  <div class="between"><span>Learn App &nbsp;·&nbsp; ${demo ? "Interactive demo · Sample data only" : esc(data.me.school)}</span><div class="row">
+  <div class="between"><span>Learn App &nbsp;·&nbsp; ${demo ? "Interactive demo · Sample data only" : esc(data.me.school)} &nbsp;·&nbsp; Powered by Newsoft</span><div class="row">
   ${
     demo
       ? button("switch", teacher ? "Try student view" : "Try lecturer view", "GraduationCap", "link")

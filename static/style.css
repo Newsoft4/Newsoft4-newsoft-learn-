@@ -1794,3 +1794,19 @@ nav[aria-label="In this guide"] ul {
     color: #000;
   }
 }
+
+/* Release 2.3.1: menu labels never break inside a word */
+.links a {
+  white-space: nowrap;
+}
+@media (max-width: 1280px) {
+  #head .wrap {
+    flex-wrap: wrap;
+  }
+  #head .links {
+    order: 3;
+    width: 100%;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+}

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.3.1 · 20 December 2026
+
+- Fixed: on the Home, Library and Messages screens the menu labels broke inside a word (“Hom e”, “Course s”) after Free books was added to the menu. The menu now moves to its own row on narrower screens and labels stay whole. The 44-state walkthrough was repeated and passed.
+
 ## 2.3.0 · 20 December 2026: final pilot release
 
 - **Powered by Newsoft** appears at the bottom of every page: the public website, sign-in, help, manuals, the reader, course pages, Free books, the Department page, administration and error pages.

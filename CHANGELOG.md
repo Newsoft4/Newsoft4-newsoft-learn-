@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased: Android app for Google Play
+## 2.8.0 · 31 December 2026: Android app, terms of use, reports and blocking
 
 - **Android app** in `android/`, built by the *Android app* workflow. See `android/README.md`.
 - **Public pages that Google Play requires.** The privacy notice, and a new page on deleting an account, open without signing in. The sign-in page does not link to them. Everything else stays hidden.

@@ -6,7 +6,8 @@ name: Android app
 #   UPLOAD_KEYSTORE_BASE64     from android/make-upload-key.sh
 #   UPLOAD_KEYSTORE_PASSWORD   the password chosen there
 #   PLAY_SERVICE_ACCOUNT_JSON  optional: only to send later versions to Play
-# Without the first two, only a test APK is built.
+# Without the first two, a test APK and an unsigned bundle are built. Sign the
+# bundle with jarsigner on your own computer before uploading it to Google Play.
 
 on:
   # A push to the review branch builds the test APK only.
@@ -50,6 +51,10 @@ jobs:
         with:
           name: Learn_App_test_apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Learn_App_unsigned_bundle
+          path: android/app/build/outputs/bundle/release/app-release.aab
       - name: Build the signed bundle for Google Play
         if: ${{ github.event_name == 'workflow_dispatch' && env.KEYSTORE != '' }}
         env:

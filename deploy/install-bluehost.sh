@@ -147,6 +147,7 @@ for kind in std ssl; do
 # $CP/scripts/rebuildhttpdconf to undo.
 <IfModule mod_proxy.c>
   ProxyPreserveHost On
+  ProxyPass /.well-known/assetlinks.json http://127.0.0.1:$PORT/.well-known/assetlinks.json
   ProxyPass /.well-known/ !
   ProxyPass / http://127.0.0.1:$PORT/ timeout=900
   ProxyPassReverse / http://127.0.0.1:$PORT/

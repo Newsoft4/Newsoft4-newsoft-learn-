@@ -91,7 +91,7 @@ class OneAddress:
 class FirstPassword:
     """Hold an account on the password page until its issued password is replaced."""
 
-    open_paths = ("/password/", "/logout/", "/privacy/", "/guide/", "/help/", "/manual/", "/offline/", "/sw.js", "/health/", "/static/")
+    open_paths = ("/password/", "/logout/", "/privacy/", "/account-deletion/", "/guide/", "/help/", "/manual/", "/offline/", "/sw.js", "/health/", "/static/")
 
     def __init__(self, get_response):
         self.get_response = get_response
@@ -117,11 +117,13 @@ def inside(request):
 
 
 class Private:
-    """Learn App is hidden from the general public. Its guide, manuals and
-    notices open only for people who are signed in or who have opened a valid
-    invitation link. Everyone else is sent to the sign-in page."""
+    """Learn App is hidden from the general public. Its guide and manuals open
+    only for people who are signed in or who have opened a valid invitation
+    link. Everyone else is sent to the sign-in page. The privacy notice and the
+    account deletion page open for anyone who has the address, because Google
+    Play requires both; the sign-in page does not link to them."""
 
-    hidden = ("/guide/", "/help/", "/manual/", "/install/", "/privacy/")
+    hidden = ("/guide/", "/help/", "/manual/", "/install/")
 
     def __init__(self, get_response):
         self.get_response = get_response
@@ -139,7 +141,7 @@ class Subscription:
     renewal switched off. Records are kept; public pages stay open."""
 
     open_paths = (
-        "/logout/", "/privacy/", "/guide/", "/help/", "/manual/", "/install/",
+        "/logout/", "/privacy/", "/account-deletion/", "/guide/", "/help/", "/manual/", "/install/",
         "/offline/", "/sw.js", "/health/", "/static/", "/admin/",
     )
 

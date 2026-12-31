@@ -20,6 +20,8 @@ urlpatterns = [
     path("demo/", views.demo_enter),
     path("invite/<str:token>/", views.accept),
     path("privacy/", views.privacy),
+    path("account-deletion/", views.account_deletion),
+    path(".well-known/assetlinks.json", views.assetlinks),
     path("install/", campus.install),
     path("display/", campus.display),
     path("speech/<int:pk>/<int:section>/<int:part>/", views.speech),

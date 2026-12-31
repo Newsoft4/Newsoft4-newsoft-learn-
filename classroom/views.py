@@ -797,6 +797,30 @@ def privacy(request):
     return render(request, "privacy.html")
 
 
+def account_deletion(request):
+    return render(request, "account_deletion.html")
+
+
+def assetlinks(request):
+    """Tells Android that the Learn App on Google Play belongs to this site, so
+    the app opens full screen and invitation links open inside it."""
+    if not settings.ANDROID_CERT_SHA256:
+        return JsonResponse([], safe=False)
+    return JsonResponse(
+        [
+            {
+                "relation": ["delegate_permission/common.handle_all_urls"],
+                "target": {
+                    "namespace": "android_app",
+                    "package_name": settings.ANDROID_PACKAGE,
+                    "sha256_cert_fingerprints": settings.ANDROID_CERT_SHA256,
+                },
+            }
+        ],
+        safe=False,
+    )
+
+
 def missing(request, exception=None):
     return render(
         request,

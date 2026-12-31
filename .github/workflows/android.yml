@@ -1,0 +1,72 @@
+name: Android app
+
+# Builds Learn App for Google Play. Start it from the Actions tab.
+#
+# Repository secrets (Settings, Secrets and variables, Actions):
+#   UPLOAD_KEYSTORE_BASE64     from android/make-upload-key.sh
+#   UPLOAD_KEYSTORE_PASSWORD   the password chosen there
+#   PLAY_SERVICE_ACCOUNT_JSON  optional: only to send later versions to Play
+# Without the first two, only a test APK is built.
+
+on:
+  workflow_dispatch:
+    inputs:
+      send_to_play:
+        description: Send to Google Play as a draft (second version onwards)
+        type: boolean
+        default: false
+      track:
+        description: Google Play track
+        type: choice
+        options: [internal, alpha, beta, production]
+        default: internal
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      KEYSTORE: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+      VERSION_CODE: ${{ github.run_number }}
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Install Android 16 tools
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" > /dev/null || true
+      - name: Build a test APK
+        run: ./gradlew --no-daemon assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Learn_App_test_apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Build the signed bundle for Google Play
+        if: ${{ env.KEYSTORE != '' }}
+        env:
+          UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.UPLOAD_KEYSTORE_PASSWORD }}
+          UPLOAD_KEYSTORE_FILE: ${{ runner.temp }}/upload.jks
+        run: |
+          printf '%s' "$KEYSTORE" | base64 -d > "$UPLOAD_KEYSTORE_FILE"
+          ./gradlew --no-daemon bundleRelease
+          keytool -printcert -jarfile app/build/outputs/bundle/release/app-release.aab | grep SHA256
+          rm -f "$UPLOAD_KEYSTORE_FILE"
+      - uses: actions/upload-artifact@v4
+        if: ${{ env.KEYSTORE != '' }}
+        with:
+          name: Learn_App_google_play_bundle
+          path: android/app/build/outputs/bundle/release/app-release.aab
+      - name: Send to Google Play as a draft
+        if: ${{ inputs.send_to_play && env.KEYSTORE != '' }}
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          TRACK: ${{ inputs.track }}
+        run: |
+          python3 -m venv /tmp/play && /tmp/play/bin/pip install -q -r play/requirements.txt
+          /tmp/play/bin/python play/upload_to_play.py app/build/outputs/bundle/release/app-release.aab --track "$TRACK"

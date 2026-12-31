@@ -213,6 +213,15 @@ DEFAULT_FROM_EMAIL = os.getenv("EMAIL_FROM", "Learn App <enquiry@new-soft-group.
 SILENCED_SYSTEM_CHECKS = ["axes.W006"]  # usernames are locked, not shared campus IPs
 
 APP_NAME = "Learn App"
+# The Android app. Google Play signs the app with its own key: put that key's
+# SHA-256 fingerprint here (Play Console, app signing page). Several are
+# separated by commas, for example the Play key and the upload key.
+ANDROID_PACKAGE = os.getenv("ANDROID_PACKAGE", "net.newsoftplc.learn")
+ANDROID_CERT_SHA256 = [
+    f.strip().upper()
+    for f in os.getenv("ANDROID_CERT_SHA256", "").split(",")
+    if f.strip()
+]
 # The first administrator. The first-administrator invitation is tied to it.
 ADMIN_EMAIL = os.getenv("ADMIN_EMAIL", "info.ntt@proton.me")
 # Uploaded recordings and student work. Never served by the web server

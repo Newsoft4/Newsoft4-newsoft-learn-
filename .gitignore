@@ -7,3 +7,10 @@ public/
 *.log
 tmp/
 data/
+# Android signing keys must never be committed: this repository is public.
+*.jks
+*.keystore
+*service-account*.json
+android/.gradle/
+android/**/build/
+android/local.properties

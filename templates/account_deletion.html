@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% block title %}Delete your Learn App account{% endblock %}
+{% block mode %}plain card{% endblock %}
+{% block body %}
+<h1>Delete your Learn App account</h1>
+<p>Learn App is operated by Newsoft. You can ask for your account and the personal information kept with it to be deleted. You do not need the app installed to ask.</p>
+<h2>How to ask</h2>
+<ol>
+<li>Write to <a href="mailto:{{ CONTACT.email }}?subject=Delete%20my%20Learn%20App%20account">{{ CONTACT.email }}</a> from the email address on your account. Use the subject “Delete my Learn App account”.</li>
+<li>Give your full name and the name of your institution. Never send your password.</li>
+<li>We check that the request comes from you, then confirm by email when it is done. We aim to finish within 30 days.</li>
+</ol>
+<h2>What is deleted</h2>
+<ul>
+<li>Your account: name, email address, username and registration number.</li>
+<li>Your reading positions, bookmarks and private messages.</li>
+</ul>
+<h2>What may be kept</h2>
+<ul>
+<li>Marks, attendance and handed-in work, where your institution must keep them as academic records. Your institution decides how long.</li>
+<li>Posts in course discussions and course material you added, where other people’s work depends on them.</li>
+<li>Security records of events such as signing in, for the period agreed with your institution.</li>
+</ul>
+<p>Offline copies are on your own device. Remove them from the Offline copies page, or by clearing the app’s storage.</p>
+<p>See also the <a href="/privacy/">Privacy notice</a>.</p>
+{% endblock %}

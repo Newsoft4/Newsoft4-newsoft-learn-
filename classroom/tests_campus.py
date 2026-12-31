@@ -1456,7 +1456,7 @@ class HiddenFromThePublicTests(TestCase):
             self.assertIn("noindex", html)
             self.assertIn("noindex", page["X-Robots-Tag"])
         for path in ("/guide/", "/help/", "/manual/students/", "/manual/lecturers/",
-                     "/install/", "/privacy/", "/courses/", "/books/", "/department/",
+                     "/install/", "/courses/", "/books/", "/department/",
                      "/text/", "/display/", "/c/1/", "/c/1/register/"):
             page = stranger.get(path)
             self.assertEqual(page.status_code, 302, path)

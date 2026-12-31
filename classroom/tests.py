@@ -471,7 +471,7 @@ class ReleaseTests(LearnTests):
         self.assertFalse(Message.objects.filter(seen=False).exists())
 
     def test_public_pages_and_audit_has_no_message_text(self):
-        self.assertEqual(self.client.get("/privacy/").status_code, 302)
+        self.assertEqual(self.client.get("/privacy/").status_code, 200)
         self.assertContains(invited().get("/privacy/"), "Privacy notice")
         self.assertContains(self.client.get("/"), "Sign in")
         self.assertEqual(self.client.get("/nothing-here/").status_code, 404)

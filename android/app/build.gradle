@@ -1,0 +1,58 @@
+// Learn App for Android: opens https://www.learn.newsoftplc.net full screen
+// as a Trusted Web Activity, so every feature and the screen-reader support
+// of the platform are the same in the app.
+plugins {
+    id 'com.android.application'
+}
+
+def site = 'www.learn.newsoftplc.net'
+// The upload key comes from the environment. It is never stored in the code.
+def keyFile = System.getenv('UPLOAD_KEYSTORE_FILE')
+
+android {
+    namespace 'net.newsoftplc.learn'
+    compileSdk 36
+
+    defaultConfig {
+        // Permanent: Google Play never lets this change after the first upload.
+        applicationId 'net.newsoftplc.learn'
+        minSdk 24
+        targetSdk 36
+        // Google Play needs a higher number for every upload.
+        versionCode((System.getenv('VERSION_CODE') ?: '1').toInteger())
+        versionName '1.0.0'
+
+        resValue 'string', 'hostName', site
+        resValue 'string', 'launchUrl', "https://${site}/"
+        resValue 'string', 'providerAuthority', 'net.newsoftplc.learn.fileprovider'
+        resValue 'string', 'assetStatements',
+            "[{\\\"relation\\\": [\\\"delegate_permission/common.handle_all_urls\\\"], \\\"target\\\": {\\\"namespace\\\": \\\"web\\\", \\\"site\\\": \\\"https://${site}\\\"}}]"
+    }
+
+    signingConfigs {
+        upload {
+            if (keyFile) {
+                storeFile file(keyFile)
+                storePassword System.getenv('UPLOAD_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('UPLOAD_KEY_ALIAS') ?: 'upload'
+                keyPassword System.getenv('UPLOAD_KEYSTORE_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true
+            if (keyFile) signingConfig signingConfigs.upload
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_11
+        targetCompatibility JavaVersion.VERSION_11
+    }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0'
+}

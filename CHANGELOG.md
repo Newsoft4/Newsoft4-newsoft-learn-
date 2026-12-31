@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased: Android app for Google Play
+
+- **Android app** in `android/`, built by the *Android app* workflow. See `android/README.md`.
+- **Public pages that Google Play requires.** The privacy notice, and a new page on deleting an account, open without signing in. The sign-in page does not link to them. Everything else stays hidden.
+- **App link file** at `/.well-known/assetlinks.json`, set with `ANDROID_CERT_SHA256`.
+
 ## 2.7.0 · 20 December 2026: institutions, faculties, departments and the student list
 
 - **One chain of invitations.** Learn App invites each institution through one person, the institution administrator. The institution administrator adds the faculties and invites each Dean. Each Dean adds the departments and invites each Head of Department. Each Head of Department invites the lecturers and keeps the department's student list. Lecturers pick their students from that list.

@@ -2,7 +2,7 @@ from django.contrib import admin
 from django.contrib.auth import views as auth
 from django.urls import path
 
-from classroom import campus, views
+from classroom import campus, safety, views
 
 urlpatterns = [
     path("admin/", admin.site.urls),
@@ -20,6 +20,11 @@ urlpatterns = [
     path("demo/", views.demo_enter),
     path("invite/<str:token>/", views.accept),
     path("privacy/", views.privacy),
+    path("terms/", safety.terms),
+    path("report/<slug:kind>/<int:pk>/", safety.report),
+    path("block/<slug:kind>/<int:pk>/", safety.block),
+    path("blocked/", safety.blocked),
+    path("reports/", safety.reports),
     path("account-deletion/", views.account_deletion),
     path(".well-known/assetlinks.json", views.assetlinks),
     path("install/", campus.install),

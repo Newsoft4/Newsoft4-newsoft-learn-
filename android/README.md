@@ -47,6 +47,6 @@ Run `bash make-upload-key.sh` on your own computer. Keep the key and password in
 
 ## Settle before asking Google for review
 
-- **Messages and discussions.** Google requires terms of use that people accept before posting, a way to report content and people, and a way to block people. Learn App has none of these yet, so expect a rejection until they are added.
+- **Messages and discussions.** People accept `/terms/` before using the platform, and can report and block. Someone must check `/reports/` regularly and act on it: Google expects reports to be handled.
 - **Reviewer accounts.** The platform is invitation-only, so the review fails without working test accounts.
 - **Deletion wording.** `/account-deletion/` says requests are completed within about 30 days and that institutions may keep academic records. Newsoft must confirm this and be able to do it.

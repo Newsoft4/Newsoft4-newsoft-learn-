@@ -1,0 +1,19 @@
+{% extends 'campus/base.html' %}
+{% block title %}Reports{% endblock %}
+{% block body %}
+<h1>Reports</h1>
+<p>Review each report promptly. Reports about a child or a danger to someone come first: follow the law and your safeguarding rules, and contact the authorities where required.</p>
+<h2>To review ({{ open|length }})</h2>
+{% for r in open %}<article class="card post"><h3>Report {{ r.pk }}: {{ r.get_reason_display }}</h3>
+<p class="meta">{{ r.created|date:"j F Y, g:i A" }} · {{ r.institution }}{% if r.course %} · {{ r.course.code }}{% endif %}</p>
+<p>About: {{ r.person.label|default:"a deleted account" }} ({{ r.get_about_display }}). Reported by: {{ r.reporter.label|default:"a deleted account" }}.</p>
+{% if r.excerpt %}<blockquote>{{ r.excerpt|linebreaks }}</blockquote>{% endif %}
+{% if r.note %}<p><strong>Note:</strong> {{ r.note }}</p>{% endif %}
+<form method="post" class="row">{% csrf_token %}<input type="hidden" name="report" value="{{ r.pk }}">
+{% if r.topic_id or r.post_id or r.message_id %}<button name="do" value="remove">Remove the content<span class="sr"> in report {{ r.pk }}</span></button>{% endif %}
+{% if r.person_id %}<button name="do" value="suspend">Suspend the account<span class="sr"> of {{ r.person.label }}</span></button>{% endif %}
+<button name="do" value="close">No action needed<span class="sr"> on report {{ r.pk }}</span></button></form></article>
+{% empty %}<p>Nothing to review.</p>{% endfor %}
+<h2>Closed</h2>
+{% if done %}<ul class="rows">{% for r in done %}<li>Report {{ r.pk }}: {{ r.get_reason_display }}. {{ r.outcome }}, {{ r.closed|date:"j F Y" }}{% if r.closed_by %}, by {{ r.closed_by.label }}{% endif %}.</li>{% endfor %}</ul>{% else %}<p>None yet.</p>{% endif %}
+{% endblock %}

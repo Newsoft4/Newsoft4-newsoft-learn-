@@ -4,6 +4,9 @@
 
 - **Android app** in `android/`, built by the *Android app* workflow. See `android/README.md`.
 - **Public pages that Google Play requires.** The privacy notice, and a new page on deleting an account, open without signing in. The sign-in page does not link to them. Everything else stays hidden.
+- **Terms of use** at `/terms/`, accepted once by everyone before using the platform, with rules on content and child safety.
+- **Report** beside every message, topic and reply, and on course pages. Learn App administrators and the institution administrator review reports at `/reports/`: remove the content, suspend the account, or close.
+- **Block** a person: private messages stop both ways and their posts are hidden. Undo at `/blocked/`.
 - **App link file** at `/.well-known/assetlinks.json`, set with `ANDROID_CERT_SHA256`.
 
 ## 2.7.0 · 20 December 2026: institutions, faculties, departments and the student list

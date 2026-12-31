@@ -26,6 +26,7 @@ from django.views.decorators.http import require_http_methods, require_POST
 
 from .models import clean_id
 from .models import (
+    Block,
     Attendance,
     AuditEvent,
     Course,
@@ -60,6 +61,8 @@ LIMITS = {
     "post": 120,
     "upload": 20,
     "submit": 40,
+    "report": 20,
+    "block": 60,
     "speech": 900,
 }
 SLOW = "You have reached the hourly limit for this action. Try again later."
@@ -335,7 +338,19 @@ def send_invitation(invite, link):
     )
 
 
+def not_blocked(student, lecturer):
+    """Neither person can send to the other once either has blocked the other."""
+    if Block.objects.filter(
+        Q(owner=student, person=lecturer) | Q(owner=lecturer, person=student)
+    ).exists():
+        raise ValueError(
+            "Messages between you and this person are switched off. Your department "
+            "can help if you need another way to ask."
+        )
+
+
 def start_thread(u, b, index, text):
+    not_blocked(u, b.course.lecturer)
     with transaction.atomic():
         t = Thread.objects.create(
             student=u, material=b, section=index, topic=b.sections[index]["heading"]
@@ -576,6 +591,7 @@ def act(request, action):
                 seen=True
             )
         else:
+            not_blocked(t.student, t.material.course.lecturer)
             Message.objects.create(
                 thread=t, author=u, text=clean(data, "message", 3000)
             )
@@ -752,6 +768,7 @@ def plain_messages(request, pk=None):
         try:
             if throttled(u, "reply"):
                 raise ValueError(SLOW)
+            not_blocked(t.student, t.material.course.lecturer)
             Message.objects.create(
                 thread=t, author=u, text=clean(request.POST, "message", 3000)
             )

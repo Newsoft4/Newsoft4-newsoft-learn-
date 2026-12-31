@@ -180,7 +180,7 @@ function head(active) {
       : (data.me.demo
           ? `<form method="post" action="/demo/"><input type="hidden" name="csrfmiddlewaretoken" value="${esc(csrf)}"><button class="link" name="role" value="${other}">${icon("GraduationCap")}Change to ${other} view</button></form>`
           : "") +
-        '<a href="/help/">Help and manuals</a><a href="/guide/">Guide for blind users</a><a href="/offline/">Offline copies</a><a href="/install/">Install the app</a><a href="/text/">Text-only library</a><a href="/privacy/">Privacy notice</a>'
+        '<a href="/help/">Help and manuals</a><a href="/guide/">Guide for blind users</a><a href="/offline/">Offline copies</a><a href="/install/">Install the app</a><a href="/text/">Text-only library</a><a href="/terms/">Terms of use</a> <a href="/privacy/">Privacy notice</a>'
   }
   ${button("help", "Reading help", "CircleHelp", "link")}</div></div>`;
 }
@@ -387,7 +387,7 @@ function bubbles(t, ms) {
   return ms
     .map(
       (m) =>
-        `<li class="bubble ${m.mine ? "mine" : ""}"><strong>${m.mine ? "You" : esc(t.person)}</strong> &nbsp; <small>${time(m.sent)}</small><p>${esc(m.text)}</p></li>`,
+        `<li class="bubble ${m.mine ? "mine" : ""}"><strong>${m.mine ? "You" : esc(t.person)}</strong> &nbsp; <small>${time(m.sent)}</small><p>${esc(m.text)}</p>${m.mine || demo ? "" : `<small><a href="/report/message/${m.id}/">Report<span class="sr"> this message</span></a></small>`}</li>`,
     )
     .join("");
 }
@@ -399,7 +399,7 @@ function threadView(t, ms) {
   return `<section class="conversation">${href("messages", "Messages", "ArrowLeft")}<h1>${esc(t.person)}</h1>
    ${href("read/" + t.book + "/" + t.section, esc(book(t.book).title) + " · " + esc(t.topic), "BookOpen")}
    <div class="card spacer"><div class="between"><h2>Conversation</h2>${button("refreshThread", "Check replies", "RefreshCw", "ghost")}</div>
-   <ol class="dialogue" id="chat" aria-label="Messages">${bubbles(t, ms)}</ol>${compose("reply")}</div></section>`;
+   <ol class="dialogue" id="chat" aria-label="Messages">${bubbles(t, ms)}</ol>${compose("reply")}${demo ? "" : `<p class="spacer"><a href="/block/thread/${t.id}/">Block ${esc(t.person)}</a></p>`}</div></section>`;
 }
 // The same rules as the server, so a lecturer hears the structure before publishing.
 function outline(body) {

@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% block title %}Terms of use{% endblock %}
+{% block mode %}plain card{% endblock %}
+{% block body %}
+<h1>Terms of use</h1>
+{% if asked %}<p><strong>Please read these terms. You accept them once, at the end of this page.</strong></p>{% endif %}
+{% if error %}<p class="warning" role="alert">{{ error }}</p>{% endif %}
+<p>Learn App is operated by Newsoft for participating tertiary institutions. It is for study and teaching, by invitation only.</p>
+<h2>Your account</h2>
+<ul><li>Use your own account and keep your password to yourself.</li><li>Your institution’s own rules apply here too.</li></ul>
+<h2>What is not allowed</h2>
+<p>Do not write, upload, share or do any of the following on Learn App:</p>
+<ul>
+<li>bullying, harassment, threats or stalking</li>
+<li>hatred against a person or group, for example because of religion, ethnic origin, sex or disability</li>
+<li>sexual content, or unwanted sexual attention</li>
+<li>encouraging violence, terrorism, self-harm or suicide</li>
+<li>another person’s private information without permission</li>
+<li>fraud, spam, harmful software or anything illegal</li>
+<li>work or material that you have no right to share</li>
+</ul>
+<h2 id="children">Safety of children</h2>
+<p>Learn App does not tolerate child sexual abuse or exploitation in any form. This includes sexual content about a child, grooming, sexual extortion and trafficking. We remove it, suspend the account and report it to the authorities as the law requires. To raise a child safety concern, use Report in the app or write to <a href="mailto:{{ CONTACT.email }}">{{ CONTACT.email }}</a>.</p>
+<h2>Reporting and blocking</h2>
+<ul>
+<li>Select <strong>Report</strong> beside a message, topic or reply, or at the foot of a course page. The person is not told who reported them.</li>
+<li>Select <strong>Block</strong> to stop private messages with a person and hide their posts from you. You can undo it.</li>
+</ul>
+<h2>What we do</h2>
+<p>Learn App’s operators and your institution’s administrator review reports. They can remove content and suspend accounts. If you think a decision is wrong, write to <a href="mailto:{{ CONTACT.email }}">{{ CONTACT.email }}</a>.</p>
+<p>See also the <a href="/privacy/">privacy notice</a>.</p>
+{% if asked %}<form method="post">{% csrf_token %}<p><label><input type="checkbox" name="accept" value="yes" required> I have read these terms and I accept them.</label></p>
+<p><button class="primary">Accept and continue</button></p></form>
+<form method="post" action="/logout/">{% csrf_token %}<button>Sign out</button></form>{% else %}<p><a href="/">Return to Learn App</a></p>{% endif %}
+{% endblock %}

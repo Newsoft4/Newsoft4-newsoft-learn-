@@ -1,0 +1,11 @@
+{% extends 'campus/base.html' %}
+{% block title %}Report{% endblock %}
+{% block body %}
+<p><a href="{{ back }}">Back</a></p>
+<h1>Report {{ person.label }}</h1>
+<p>Your report goes to Learn App’s operators and your institution’s administrator. {{ person.label }} is not told who sent it. If anyone is in immediate danger, contact the emergency services or your institution’s security office first.</p>
+{% if excerpt %}<h2>What was written</h2><blockquote class="card">{{ excerpt|truncatechars:600|linebreaks }}</blockquote>{% endif %}
+<form method="post" class="card formcard">{% csrf_token %}{% include 'campus/_form.html' %}
+<p class="actions"><button class="primary">Send report</button> <a class="btn" href="{{ back }}">Cancel</a></p></form>
+<p><a href="/block/{{ kind }}/{{ pk }}/">Block {{ person.label }}</a> · <a href="/terms/">What is not allowed</a></p>
+{% endblock %}

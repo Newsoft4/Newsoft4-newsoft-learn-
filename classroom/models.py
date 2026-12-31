@@ -194,6 +194,8 @@ class Person(AbstractUser):
         editable=False,
     )
     activated_at = models.DateTimeField(null=True, blank=True, editable=False)
+    terms_version = models.CharField(max_length=20, blank=True, editable=False)
+    terms_at = models.DateTimeField(null=True, blank=True, editable=False)
 
     class Meta(AbstractUser.Meta):
         constraints = [
@@ -690,3 +692,58 @@ def audit(user, action, detail=""):
 @receiver(user_logged_in)
 def _signed_in(sender, user, **kwargs):
     audit(user, "signed_in")
+
+
+class Block(models.Model):
+    """One person chose not to see or hear from another."""
+
+    owner = models.ForeignKey(Person, on_delete=models.CASCADE, related_name="blocks")
+    person = models.ForeignKey(Person, on_delete=models.CASCADE, related_name="+")
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-id"]
+        constraints = [
+            models.UniqueConstraint(fields=["owner", "person"], name="one_block")
+        ]
+
+
+class Report(models.Model):
+    """Content or behaviour that a person asked the operators to look at. The
+    reported words are copied here, so that they can be judged after a change."""
+
+    REASONS = [
+        ("abuse", "Bullying, harassment or threats"),
+        ("hate", "Hatred against a person or group"),
+        ("sexual", "Sexual content or unwanted sexual attention"),
+        ("child", "Sexual abuse or exploitation of a child"),
+        ("harm", "Violence, self-harm or danger to someone"),
+        ("private", "Private information shared without permission"),
+        ("illegal", "Fraud, spam or something illegal"),
+        ("other", "Something else"),
+    ]
+    ABOUT = [("content", "What was written"), ("person", "How this person behaves")]
+    institution = models.ForeignKey(Institution, on_delete=models.CASCADE)
+    course = models.ForeignKey(Course, null=True, on_delete=models.SET_NULL)
+    reporter = models.ForeignKey(
+        Person, null=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    person = models.ForeignKey(
+        Person, null=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    about = models.CharField(max_length=10, choices=ABOUT, default="content")
+    reason = models.CharField(max_length=10, choices=REASONS)
+    note = models.TextField(max_length=2000, blank=True)
+    excerpt = models.TextField(blank=True)
+    topic = models.ForeignKey(Topic, null=True, on_delete=models.SET_NULL)
+    post = models.ForeignKey(Post, null=True, on_delete=models.SET_NULL)
+    message = models.ForeignKey(Message, null=True, on_delete=models.SET_NULL)
+    created = models.DateTimeField(auto_now_add=True)
+    closed = models.DateTimeField(null=True, blank=True)
+    closed_by = models.ForeignKey(
+        Person, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    outcome = models.CharField(max_length=80, blank=True)
+
+    class Meta:
+        ordering = ["-id"]

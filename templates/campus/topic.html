@@ -1,14 +1,16 @@
 {% extends 'campus/base.html' %}
-{% block title %}{{ topic.title }}{% endblock %}
+{% block title %}Discussion topic{% endblock %}
 {% block body %}
 <p><a href="/c/{{ course.pk }}/discussions/">All topics</a></p>
-<h1>{{ topic.title }}</h1>
+<h1>{% if topic.author_id in blocked and not teaches %}Topic by a person you have blocked{% else %}{{ topic.title }}{% endif %}</h1>
 {% if topic.closed %}<p class="warning">This topic is closed to new replies.</p>{% endif %}
-<article class="card post"><h2 class="who">{{ topic.author.label }}{% if topic.author_id == course.lecturer_id %} <span class="pill">Lecturer</span>{% endif %}</h2><p class="meta">{{ topic.created|date:"j F Y, g:i A" }}</p>{{ topic.body|linebreaks }}</article>
+<article class="card post"><h2 class="who">{{ topic.author.label }}{% if topic.author_id == course.lecturer_id %} <span class="pill">Lecturer</span>{% endif %}</h2><p class="meta">{{ topic.created|date:"j F Y, g:i A" }}</p>{% if topic.author_id in blocked and not teaches %}<p>Hidden: you have blocked this person. <a href="/blocked/">People you have blocked</a></p>{% else %}{{ topic.body|linebreaks }}{% endif %}{% if topic.author_id != user.id %}<p class="meta"><a href="/report/topic/{{ topic.pk }}/">Report<span class="sr"> this topic by {{ topic.author.label }}</span></a>{% if topic.author_id not in blocked %} · <a href="/block/topic/{{ topic.pk }}/">Block {{ topic.author.label }}</a>{% endif %}</p>{% endif %}</article>
 <h2>{{ posts|length }} repl{{ posts|length|pluralize:"y,ies" }}</h2>
 {% for p in posts %}<article class="card post" id="post{{ p.pk }}" tabindex="-1">
 {% if p.removed %}<p class="meta">A reply was removed by the lecturer.</p>
+{% elif p.author_id in blocked and not teaches %}<p class="meta">A reply is hidden because you have blocked the person who wrote it. <a href="/blocked/">People you have blocked</a></p>
 {% else %}<h3 class="who">{{ p.author.label }}{% if p.author_id == course.lecturer_id %} <span class="pill">Lecturer</span>{% endif %}</h3><p class="meta">{{ p.created|date:"j F Y, g:i A" }}</p>{{ p.body|linebreaks }}
+{% if p.author_id != user.id %}<p class="meta"><a href="/report/post/{{ p.pk }}/">Report<span class="sr"> the reply by {{ p.author.label }}</span></a>{% if p.author_id not in blocked %} · <a href="/block/post/{{ p.pk }}/">Block {{ p.author.label }}</a>{% endif %}</p>{% endif %}
 {% if teaches %}<form method="post">{% csrf_token %}<input type="hidden" name="post" value="{{ p.pk }}"><button name="do" value="remove">Remove<span class="sr"> the reply by {{ p.author.label }}</span></button></form>{% endif %}{% endif %}
 </article>{% endfor %}
 {% if not topic.closed %}<section aria-labelledby="h-reply"><h2 id="h-reply">Reply</h2>

@@ -6,10 +6,10 @@
 <a href="/text/messages/">Back to messages</a>
 <h1>{{ thread.material.title }}</h1><p>About the section “{{ thread.topic }}”. <a href="/text/{{ thread.material_id }}/#section{{ thread.section|add:1 }}">Open the reading</a></p>
 {% if error %}<p class="warning" role="alert">{{ error }}</p>{% endif %}
-<ol class="plainlog">{% for m, mine in messages %}<li><strong>{% if mine %}You{% else %}{{ m.author.label }}{% endif %}</strong>, {{ m.sent|date:"j F Y, g:i a" }}{{ m.text|linebreaks }}</li>{% endfor %}</ol>
+<ol class="plainlog">{% for m, mine in messages %}<li><strong>{% if mine %}You{% else %}{{ m.author.label }}{% endif %}</strong>, {{ m.sent|date:"j F Y, g:i a" }}{{ m.text|linebreaks }}{% if not mine %}<a href="/report/message/{{ m.pk }}/">Report<span class="sr"> this message</span></a>{% endif %}</li>{% endfor %}</ol>
 <form method="post">{% csrf_token %}<label for="message">Your reply</label><textarea id="message" name="message" rows="4" maxlength="3000" required>{{ draft }}</textarea>
 <p><button class="primary">Send reply</button></p></form>
-<p><a href="/text/messages/{{ thread.pk }}/">Check for new replies</a></p>
+<p><a href="/text/messages/{{ thread.pk }}/">Check for new replies</a> · <a href="/block/thread/{{ thread.pk }}/">Block this person</a></p>
 {% else %}
 <h1>Messages</h1>
 <p>{% if teacher %}Questions from your students.{% else %}To ask a question, open a reading and use the form at the end.{% endif %}</p>

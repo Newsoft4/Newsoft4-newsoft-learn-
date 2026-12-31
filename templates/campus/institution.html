@@ -11,6 +11,8 @@
 <section aria-labelledby="h-now"><h2 id="h-now">The institution today</h2>
 <dl class="facts"><div><dt>Faculties</dt><dd>{{ counts.faculties }}</dd></div><div><dt>Departments</dt><dd>{{ counts.departments }}</dd></div><div><dt>Lecturers</dt><dd>{{ counts.lecturers }}</dd></div><div><dt>Students</dt><dd>{{ counts.students }}</dd></div><div><dt>Courses</dt><dd>{{ counts.courses }}</dd></div></dl></section>
 
+<p><a class="btn" href="/reports/">Reports from students and lecturers</a></p>
+
 <section aria-labelledby="h-add"><h2 id="h-add">Step 1: add a faculty</h2>
 <form method="post" class="card formcard">{% csrf_token %}<input type="hidden" name="do" value="add">{% include 'campus/_form.html' with form=add %}
 <p><button class="primary">Add faculty</button></p></form></section>

@@ -1,0 +1,9 @@
+{% extends 'campus/base.html' %}
+{% block title %}People you have blocked{% endblock %}
+{% block body %}
+<h1>People you have blocked</h1>
+{% if rows %}<ul class="rows">{% for b in rows %}<li>{{ b.person.label }}, since {{ b.created|date:"j F Y" }}
+<form method="post">{% csrf_token %}<input type="hidden" name="block" value="{{ b.pk }}"><button>Unblock<span class="sr"> {{ b.person.label }}</span></button></form></li>{% endfor %}</ul>
+{% else %}<p>You have not blocked anyone. You can block a person from a message or a discussion.</p>{% endif %}
+<p><a href="/">Home</a></p>
+{% endblock %}

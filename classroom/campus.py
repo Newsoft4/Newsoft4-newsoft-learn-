@@ -32,6 +32,7 @@ from django.views.decorators.http import require_http_methods, require_POST
 
 from . import similarity
 from .models import (
+    Block,
     Department,
     Faculty,
     Announcement,
@@ -139,6 +140,10 @@ def slow(request, action):
         messages.error(request, SLOW)
         return True
     return False
+
+
+def blocked_by(user):
+    return set(Block.objects.filter(owner=user).values_list("person_id", flat=True))
 
 
 def lecturer_only(teaches):
@@ -896,6 +901,7 @@ def topics(request, pk):
         "discussions",
         teaches,
         form=form,
+        blocked=blocked_by(request.user),
         topics=Topic.objects.filter(course=c)
         .select_related("author")
         .annotate(replies=Count("posts", filter=Q(posts__removed=False))),
@@ -948,6 +954,7 @@ def topic(request, pk, item):
         "discussions",
         teaches,
         topic=t,
+        blocked=blocked_by(request.user),
         posts=t.posts.select_related("author"),
         form=form,
     )

@@ -113,6 +113,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "portal.middleware.Private",
     "portal.middleware.FirstPassword",
+    "portal.middleware.Terms",
     "portal.middleware.Subscription",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
@@ -213,6 +214,11 @@ DEFAULT_FROM_EMAIL = os.getenv("EMAIL_FROM", "Learn App <enquiry@new-soft-group.
 SILENCED_SYSTEM_CHECKS = ["axes.W006"]  # usernames are locked, not shared campus IPs
 
 APP_NAME = "Learn App"
+# Everyone accepts the terms of use before using the platform. Change the
+# version when the terms change, and everyone is asked again.
+TERMS_VERSION = "2026-12-31"
+TERMS_GATE = not DEMO
+TEST_RUNNER = "classroom.runner.Runner"
 # The Android app. Google Play signs the app with its own key: put that key's
 # SHA-256 fingerprint here (Play Console, app signing page). Several are
 # separated by commas, for example the Play key and the upload key.

@@ -91,7 +91,7 @@ class OneAddress:
 class FirstPassword:
     """Hold an account on the password page until its issued password is replaced."""
 
-    open_paths = ("/password/", "/logout/", "/privacy/", "/account-deletion/", "/guide/", "/help/", "/manual/", "/offline/", "/sw.js", "/health/", "/static/")
+    open_paths = ("/password/", "/logout/", "/terms/", "/privacy/", "/account-deletion/", "/guide/", "/help/", "/manual/", "/offline/", "/sw.js", "/health/", "/static/")
 
     def __init__(self, get_response):
         self.get_response = get_response
@@ -136,12 +136,41 @@ class Private:
         return self.get_response(request)
 
 
+class Terms:
+    """Nobody reads or posts anything until they accept the terms of use."""
+
+    open_paths = (
+        "/terms/", "/logout/", "/privacy/", "/account-deletion/", "/guide/",
+        "/help/", "/manual/", "/offline/", "/sw.js", "/health/", "/static/",
+        "/admin/", "/password/", "/invite/", "/.well-known/", "/robots.txt",
+    )
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        u = request.user
+        if (
+            settings.TERMS_GATE
+            and u.is_authenticated
+            and not u.is_superuser
+            and u.terms_version != settings.TERMS_VERSION
+            and not request.path.startswith(self.open_paths)
+        ):
+            if request.path.startswith(("/api/", "/speech/")):
+                return JsonResponse(
+                    {"error": "Accept the terms of use before you continue."}, status=403
+                )
+            return redirect("/terms/")
+        return self.get_response(request)
+
+
 class Subscription:
     """Pause an institution whose subscription year has ended with automatic
     renewal switched off. Records are kept; public pages stay open."""
 
     open_paths = (
-        "/logout/", "/privacy/", "/account-deletion/", "/guide/", "/help/", "/manual/", "/install/",
+        "/logout/", "/terms/", "/privacy/", "/account-deletion/", "/guide/", "/help/", "/manual/", "/install/",
         "/offline/", "/sw.js", "/health/", "/static/", "/admin/",
     )
 

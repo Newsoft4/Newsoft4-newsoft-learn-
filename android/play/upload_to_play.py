@@ -16,7 +16,7 @@ import json
 import os
 import sys
 
-PACKAGE = "net.newsoftplc.learn"
+PACKAGE = "net.newsoftplc.learnapp"
 
 
 def publish(service, bundle_media, track, release, notes, package=PACKAGE):

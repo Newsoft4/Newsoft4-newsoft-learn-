@@ -1,4 +1,4 @@
-package net.newsoftplc.learn;
+package net.newsoftplc.learnapp;
 
 /** Opens Learn App. All behaviour is set in AndroidManifest.xml. */
 public class LauncherActivity

@@ -2,7 +2,7 @@
 
 The app opens https://www.learn.newsoftplc.net full screen as a Trusted Web Activity. Accounts, courses, live classes, offline copies and TalkBack support are the platform's own, so a platform update needs no new app version.
 
-- Package name: `net.newsoftplc.learn` (**permanent after the first upload**; change it in `app/build.gradle`, in the Java folder and package line, and in `ANDROID_PACKAGE` on the server, before that)
+- Package name: `net.newsoftplc.learnapp` (**permanent after the first upload**; change it in `app/build.gradle`, in the Java folder and package line, and in `ANDROID_PACKAGE` on the server, before that)
 - Targets Android 16 (API 36); runs on Android 7 and later
 - Asks for no device permissions
 

@@ -10,12 +10,12 @@ def site = 'www.learn.newsoftplc.net'
 def keyFile = System.getenv('UPLOAD_KEYSTORE_FILE')
 
 android {
-    namespace 'net.newsoftplc.learn'
+    namespace 'net.newsoftplc.learnapp'
     compileSdk 36
 
     defaultConfig {
         // Permanent: Google Play never lets this change after the first upload.
-        applicationId 'net.newsoftplc.learn'
+        applicationId 'net.newsoftplc.learnapp'
         minSdk 24
         targetSdk 36
         // Google Play needs a higher number for every upload.
@@ -24,7 +24,7 @@ android {
 
         resValue 'string', 'hostName', site
         resValue 'string', 'launchUrl', "https://${site}/"
-        resValue 'string', 'providerAuthority', 'net.newsoftplc.learn.fileprovider'
+        resValue 'string', 'providerAuthority', 'net.newsoftplc.learnapp.fileprovider'
         resValue 'string', 'assetStatements',
             "[{\\\"relation\\\": [\\\"delegate_permission/common.handle_all_urls\\\"], \\\"target\\\": {\\\"namespace\\\": \\\"web\\\", \\\"site\\\": \\\"https://${site}\\\"}}]"
     }

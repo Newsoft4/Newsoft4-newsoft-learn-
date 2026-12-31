@@ -222,7 +222,7 @@ TEST_RUNNER = "classroom.runner.Runner"
 # The Android app. Google Play signs the app with its own key: put that key's
 # SHA-256 fingerprint here (Play Console, app signing page). Several are
 # separated by commas, for example the Play key and the upload key.
-ANDROID_PACKAGE = os.getenv("ANDROID_PACKAGE", "net.newsoftplc.learn")
+ANDROID_PACKAGE = os.getenv("ANDROID_PACKAGE", "net.newsoftplc.learnapp")
 ANDROID_CERT_SHA256 = [
     f.strip().upper()
     for f in os.getenv("ANDROID_CERT_SHA256", "").split(",")

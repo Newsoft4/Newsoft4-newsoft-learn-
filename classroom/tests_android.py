@@ -10,7 +10,7 @@ class AndroidAppTests(TestCase):
         self.assertEqual(page.status_code, 200)
         self.assertEqual(page["Content-Type"], "application/json")
         target = page.json()[0]["target"]
-        self.assertEqual(target["package_name"], "net.newsoftplc.learn")
+        self.assertEqual(target["package_name"], "net.newsoftplc.learnapp")
         self.assertEqual(target["sha256_cert_fingerprints"], [KEY])
 
     def test_no_key_claims_nothing(self):
